@@ -236,6 +236,14 @@ well as clean AUC.
 
 ## 9. Kaggle / Colab quick start
 
+**Kaggle (recommended for ArtiFact, which is hosted there):** import
+[notebooks/train_kaggle.ipynb](notebooks/train_kaggle.ipynb) (*File → Import
+Notebook*), add the `awsaf49/artifact-dataset` input, choose GPU T4 and turn
+Internet on, then *Save Version → Save & Run All*. The notebook finds the
+dataset by itself.
+
+The same steps by hand:
+
 ```bash
 # Kaggle: add the "awsaf49/artifact-dataset" input, enable GPU (T4/P100), internet ON
 !git clone <this repo> && cd ForensicFusion
