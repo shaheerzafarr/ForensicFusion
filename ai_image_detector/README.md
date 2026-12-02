@@ -250,9 +250,17 @@ well as clean AUC.
       --models official finetuned=/kaggle/working/univfd/checkpoints/univfd_finetuned.pt
 ```
 
-For Colab, point `data.sources[*].root` at your mounted data. Copy the data to
-local disk first: reading many small files from Google Drive is very slow. If
-the session dies, rerun `train` with `--resume`.
+**Colab:** open [notebooks/train_colab.ipynb](notebooks/train_colab.ipynb)
+(badge at the top of the notebook) and set `ARTIFACT_SOURCE` to your ArtiFact
+zip on Drive. The notebook:
+
+- extracts a fixed 5,000-per-source subset to local disk with
+  `scripts/extract_artifact_subset.py`, because reading many small files from
+  Drive is very slow;
+- keeps the manifest, checkpoints and logs on Drive
+  (`configs/config_colab.yaml`);
+- trains with `--resume`, so after a disconnect you re-run cells 1–6, then the
+  training cell.
 
 ## 10. Reproducibility
 

@@ -49,14 +49,35 @@ def apply_overrides(config: dict[str, Any], overrides: Iterable[str]) -> dict[st
     return config
 
 
-def load_config(path: str | Path, overrides: Iterable[str] = ()) -> dict[str, Any]:
-    path = Path(path)
+def _deep_merge(base: dict[str, Any], override: dict[str, Any]) -> dict[str, Any]:
+    """Recursively merge mappings; lists and scalars in ``override`` replace the base value."""
+    merged = copy.deepcopy(base)
+    for key, value in override.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _deep_merge(merged[key], value)
+        else:
+            merged[key] = copy.deepcopy(value)
+    return merged
+
+
+def _read_yaml(path: Path, seen: tuple[Path, ...] = ()) -> dict[str, Any]:
+    path = path.resolve()
+    if path in seen:
+        raise ValueError(f"Circular config inheritance: {path}")
     if not path.is_file():
         raise FileNotFoundError(f"Config file not found: {path}")
     with path.open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
     if not isinstance(config, dict):
         raise ValueError(f"{path} must contain a YAML mapping")
+    base = config.pop("base", None)
+    if base:   # `base: config.yaml` = start from that file (relative to this one) and override
+        config = _deep_merge(_read_yaml(path.parent / base, (*seen, path)), config)
+    return config
+
+
+def load_config(path: str | Path, overrides: Iterable[str] = ()) -> dict[str, Any]:
+    config = _read_yaml(Path(path))
     for section in ("model", "data", "preprocessing", "augmentation", "loader", "training", "calibration"):
         if section not in config:
             raise ValueError(f"Missing config section: {section}")

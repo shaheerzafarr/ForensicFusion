@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -104,3 +106,43 @@ def test_perturbations_keep_rgb(tmp_path):
     assert Perturbation("r", "resize", 0.5)(image).size == (128, 128)
     noisy1, noisy2 = Perturbation("n", "noise", 5.0)(image), Perturbation("n", "noise", 5.0)(image)
     assert np.array_equal(np.asarray(noisy1), np.asarray(noisy2))   # deterministic across models
+
+
+def test_artifact_subset_extraction_and_loading(tmp_path):
+    import zipfile
+
+    from ai_image_detector.scripts.extract_artifact_subset import extract_zip
+    from ai_image_detector.utils.common import load_config
+    from ai_image_detector.utils.dataset_utils import collect_artifact
+
+    src = tmp_path / "src" / "artifact"
+    for source, target, n in (("coco", 0, 12), ("glide", 1, 9)):
+        rows = ["image_path,target,category"]
+        for i in range(n):
+            make_image(src / source / "images" / f"{i}.jpg", "real" if target == 0 else "fake", i, (64, 64))
+            rows.append(f"images/{i}.jpg,{target},x")
+        (src / source / "metadata.csv").write_text("\n".join(rows))
+    archive = tmp_path / "artifact.zip"
+    with zipfile.ZipFile(archive, "w") as zf:
+        for path in src.rglob("*"):
+            zf.write(path, path.relative_to(src.parent).as_posix())
+
+    dest = tmp_path / "dest"
+    counts = extract_zip(archive, dest, per_source=5, seed=42)
+    assert counts == {"artifact/coco": 5, "artifact/glide": 5}
+    again = extract_zip(archive, tmp_path / "dest2", per_source=5, seed=42)   # deterministic
+    assert sorted(p.name for p in (dest / "artifact/coco/images").iterdir()) == \
+        sorted(p.name for p in (tmp_path / "dest2/artifact/coco/images").iterdir())
+    assert again == counts
+
+    frame = collect_artifact(dest, {".jpg"}, only_existing=True)
+    assert len(frame) == 10
+    assert set(frame["generator"]) == {"coco", "glide"}
+    assert all(Path(p).is_file() for p in frame["path"])
+    assert dict(frame.groupby("generator")["label"].first()) == {"coco": 0, "glide": 1}
+
+    # config inheritance: config_colab.yaml overrides config.yaml
+    cfg = load_config(Path(__file__).resolve().parents[1] / "configs" / "config_colab.yaml")
+    assert cfg["loader"]["num_workers"] == 2
+    assert cfg["data"]["sources"][0]["only_existing_files"] is True
+    assert cfg["training"]["stage2"]["train_last_n_blocks"] == 2       # inherited

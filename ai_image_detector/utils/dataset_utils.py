@@ -100,16 +100,24 @@ def collect_directory(root: Path, label: Any, generator: str, split: str | None,
     })
 
 
-def collect_artifact(root: Path, extensions: set[str]) -> pd.DataFrame:
+def _existing_files(folder: Path) -> set[str]:
+    return {os.path.normcase(os.path.join(dirpath, name))
+            for dirpath, _, names in os.walk(folder) for name in names}
+
+
+def collect_artifact(root: Path, extensions: set[str], only_existing: bool = False) -> pd.DataFrame:
     """ArtiFact: one folder per source with ``metadata.csv`` (image_path, target, ...).
 
     target == 0 is real, anything else is fake. The generator is the folder name.
+    ``only_existing`` drops rows whose image file is absent, e.g. when only a
+    subset was extracted with ``scripts/extract_artifact_subset.py``.
     """
     metadata_files = sorted(root.glob("**/metadata.csv"))
     if not metadata_files:
         raise FileNotFoundError(f"No metadata.csv found below {root}. Is this the ArtiFact dataset?")
     frames = []
     for meta in metadata_files:
+        existing = _existing_files(meta.parent) if only_existing else None
         source = meta.parent.name.lower()
         frame = pd.read_csv(meta, low_memory=False)
         columns = {c.lower().strip(): c for c in frame.columns}
@@ -119,9 +127,11 @@ def collect_artifact(root: Path, extensions: set[str]) -> pd.DataFrame:
             LOGGER.warning("Skipping %s: missing image_path/target columns (%s)", meta, list(frame.columns))
             continue
         raw = frame[path_col].astype(str).str.replace("\\", "/", regex=False)
-        resolved = _resolve_artifact_paths(raw, meta.parent, root)
+        resolved = _resolve_artifact_paths(raw, meta.parent, root, existing)
         targets = pd.to_numeric(frame[target_col], errors="coerce")
         keep = targets.notna() & resolved.str.lower().str.endswith(tuple(extensions))
+        if existing is not None:
+            keep &= resolved.map(lambda p: os.path.normcase(p) in existing)
         frames.append(pd.DataFrame({
             "path": resolved[keep].values,
             "label": np.where(targets[keep].values == 0, REAL, FAKE),
@@ -135,18 +145,25 @@ def collect_artifact(root: Path, extensions: set[str]) -> pd.DataFrame:
     return pd.concat(frames, ignore_index=True)
 
 
-def _resolve_artifact_paths(raw: pd.Series, folder: Path, root: Path) -> pd.Series:
+def _resolve_artifact_paths(raw: pd.Series, folder: Path, root: Path,
+                            existing: set[str] | None = None) -> pd.Series:
     """ArtiFact paths are relative either to their own folder or to the dataset root.
 
     The variant that resolves for most of a sample of rows is used for all rows.
+    With a known file set (subset extraction) a large random sample is checked,
+    because most metadata rows then point at files that were not extracted.
     """
     candidates: list[Callable[[str], Path]] = [
         lambda p: folder / p,
         lambda p: root / p,
         lambda p: folder.joinpath(*Path(p).parts[1:]) if Path(p).parts[:1] == (folder.name,) else folder / p,
     ]
-    sample = raw.head(32).tolist()
-    scores = [sum(builder(p).is_file() for p in sample) for builder in candidates]
+    if existing is None:
+        sample = raw.head(32).tolist()
+        scores = [sum(builder(p).is_file() for p in sample) for builder in candidates]
+    else:
+        sample = raw.sample(n=min(len(raw), 20000), random_state=0).tolist()
+        scores = [sum(os.path.normcase(str(builder(p))) in existing for p in sample) for builder in candidates]
     best = candidates[int(np.argmax(scores))]
     if max(scores) == 0:
         LOGGER.warning("Could not resolve sample paths for %s; using folder-relative paths", folder)
@@ -163,7 +180,7 @@ def collect_sources(cfg: dict[str, Any]) -> pd.DataFrame:
         kind = source["type"]
         root = Path(source["root"])
         if kind == "artifact":
-            frames.append(collect_artifact(root, extensions))
+            frames.append(collect_artifact(root, extensions, bool(source.get("only_existing_files", False))))
         elif kind == "split_folders":
             frames.append(collect_split_folders(root, extensions))
         elif kind == "directory":

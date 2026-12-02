@@ -1,0 +1,27 @@
+# Google Colab: inherits everything from config.yaml and overrides paths/resources.
+#
+# * Images live on Colab's fast local disk (/content/dataset), extracted by
+#   scripts/extract_artifact_subset.py. They disappear when the runtime resets;
+#   re-running the extraction reproduces exactly the same files (fixed seed).
+# * Manifest, feature cache, checkpoints and logs live on Google Drive so
+#   training can resume after a disconnect (`train --resume`).
+#   Use a normal MyDrive folder, not a "shared with me" shortcut (Errno 95).
+base: config.yaml
+
+output_dir: "/content/drive/MyDrive/ForensicFusion/univfd"
+
+data:
+  manifest: "/content/drive/MyDrive/ForensicFusion/univfd/data/manifest.csv"
+  sources:
+    - type: "artifact"
+      enabled: true
+      root: "/content/dataset"
+      # only a subset of each source was extracted: ignore metadata rows whose file is absent
+      only_existing_files: true
+  cleaning:
+    workers: 8          # I/O-bound threads; fine even with 2 vCPUs
+
+loader:
+  batch_size: 32        # T4 16 GB; on A100 you can use 64
+  eval_batch_size: 64
+  num_workers: 2        # free Colab has 2 vCPUs (Pro/A100: set 8)
