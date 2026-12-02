@@ -11,3 +11,11 @@ outputs/
 checkpoints/*.pt
 data/*.csv
 data/*.json
+
+# ai_image_detector
+/model.pt
+/latest*.pt
+outputs/
+ai_image_detector/checkpoints/*.pt
+external/
+dataset/

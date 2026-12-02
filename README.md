@@ -1,5 +1,7 @@
 # ForensicFusion
 
+> **UnivFD fine-tuning pipeline:** see [ai_image_detector/README.md](ai_image_detector/README.md) (generator-separated evaluation, calibrated inference, comparison against this legacy pipeline and `model.pt`).
+
 This is a clean Kaggle-first pipeline for binary real-vs-generated image detection.
 It selects exactly **100,000 real** and **100,000 fake** images for training, then
 selects additional images for validation and testing. Fake selection is balanced

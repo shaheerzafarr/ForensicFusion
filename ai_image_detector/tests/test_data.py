@@ -1,0 +1,106 @@
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+from PIL import Image
+
+from ai_image_detector.utils.dataset_utils import (
+    assign_splits, collect_split_folders, dhash64, duplicate_groups, inspect_image, sample_weights,
+    verify_no_leakage,
+)
+from ai_image_detector.utils.preprocessing import Perturbation, jpeg_compress
+
+from .conftest import make_image
+
+
+def test_corrupt_and_truncated_images_are_rejected(tmp_path):
+    good = tmp_path / "good.png"
+    make_image(good, "real", 0)
+    truncated = tmp_path / "truncated.jpg"
+    Image.open(good).save(truncated, quality=90)
+    truncated.write_bytes(truncated.read_bytes()[:500])
+    garbage = tmp_path / "garbage.webp"
+    garbage.write_bytes(b"not an image")
+    assert "error" not in inspect_image(str(good), 32)
+    assert "error" in inspect_image(str(truncated), 32)
+    assert "error" in inspect_image(str(garbage), 32)
+    assert "too small" in inspect_image(str(good), 1000)["error"]
+
+
+def test_near_duplicates_are_grouped(tmp_path):
+    a = tmp_path / "a.png"
+    make_image(a, "fake", 1)
+    image = Image.open(a).convert("RGB")
+    b_img = jpeg_compress(image.resize((200, 200)), 70)          # re-encoded, rescaled copy
+    c = tmp_path / "c.png"
+    make_image(c, "fake", 99)
+    hashes = [dhash64(image), dhash64(b_img), dhash64(Image.open(c))]
+    groups, stats = duplicate_groups(["x", "y", "z"], hashes, max_hamming=3, max_bucket=100)
+    assert groups[0] == groups[1]
+    assert groups[2] != groups[0]
+    exact, _ = duplicate_groups(["same", "same", "other"], [1, 2, 3], max_hamming=-1, max_bucket=100)
+    assert exact[0] == exact[1] != exact[2]
+
+
+def _frame(n_per_gen: int = 30) -> pd.DataFrame:
+    rows = []
+    for gen, label in (("coco", 0), ("lsun", 0), ("sd", 1), ("biggan", 1), ("glide", 1), ("metfaces", 0)):
+        for i in range(n_per_gen):
+            rows.append({"path": f"{gen}/{i}.png", "label": label, "generator": gen, "split": None})
+    frame = pd.DataFrame(rows)
+    frame["group"] = np.arange(len(frame))
+    return frame
+
+
+def test_generator_separated_split_and_no_leakage():
+    frame = _frame()
+    # a near-duplicate pair straddling a free source and a test-only source
+    frame.loc[frame["path"] == "coco/0.png", "group"] = int(frame.loc[frame["path"] == "glide/0.png", "group"].iloc[0])
+    cfg = {"data": {"split": {"ratios": {"train": 0.8, "validation": 0.1, "test": 0.1},
+                              "validation_only_sources": ["biggan"], "test_only_sources": ["glide", "metfaces"]}}}
+    out, _ = assign_splits(frame, cfg, seed=0)
+    assert set(out.loc[out["generator"] == "glide", "split"]) == {"test"}
+    assert set(out.loc[out["generator"] == "metfaces", "split"]) == {"test"}
+    assert set(out.loc[out["generator"] == "biggan", "split"]) == {"validation"}
+    assert set(out.loc[out["generator"] == "sd", "split"]) == {"train", "validation", "test"}
+    assert out.loc[out["path"] == "coco/0.png", "split"].iloc[0] == "test"   # follows its duplicate
+    verify_no_leakage(out)
+
+
+def test_leakage_guard_raises():
+    frame = pd.DataFrame({"sha256": ["a", "a"], "split": ["train", "test"], "group": [0, 1]})
+    with pytest.raises(RuntimeError):
+        verify_no_leakage(frame)
+
+
+def test_class_source_weights_balance_classes_and_sources():
+    frame = pd.DataFrame({"label": [0] * 90 + [1] * 10 + [1] * 30,
+                          "generator": ["coco"] * 90 + ["sd"] * 10 + ["gan"] * 30})
+    w = sample_weights(frame, "class_source")
+    assert np.isclose(w.mean(), 1.0)
+    assert np.isclose(w[frame["label"] == 0].sum(), w[frame["label"] == 1].sum())
+    assert np.isclose(w[frame["generator"] == "sd"].sum(), w[frame["generator"] == "gan"].sum())
+
+
+def test_split_folder_layout(tmp_path):
+    for split in ("train", "validation", "test"):
+        make_image(tmp_path / split / "real" / "r.jpg", "real", 1)
+        make_image(tmp_path / split / "ai_generated" / "flux" / "f.webp", "fake", 2)
+        make_image(tmp_path / split / "ai_generated" / "g.png", "fake", 3)
+    frame = collect_split_folders(tmp_path, {".jpg", ".png", ".webp"})
+    assert len(frame) == 9
+    assert set(frame["generator"]) == {"unspecified_real", "flux", "unspecified_ai_generated"}
+
+
+def test_perturbations_keep_rgb(tmp_path):
+    path = tmp_path / "x.png"
+    make_image(path, "real", 4)
+    image = Image.open(path).convert("RGB")
+    for pert in (Perturbation("j", "jpeg", 50), Perturbation("r", "resize", 0.5), Perturbation("b", "blur", 1.0),
+                 Perturbation("n", "noise", 5.0), Perturbation("s", "resolution", 512)):
+        out = pert(image)
+        assert out.mode == "RGB"
+    assert Perturbation("r", "resize", 0.5)(image).size == (128, 128)
+    noisy1, noisy2 = Perturbation("n", "noise", 5.0)(image), Perturbation("n", "noise", 5.0)(image)
+    assert np.array_equal(np.asarray(noisy1), np.asarray(noisy2))   # deterministic across models

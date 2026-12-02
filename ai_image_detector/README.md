@@ -1,0 +1,273 @@
+# UnivFD fine-tuning for AI-generated image detection
+
+A reproducible pipeline that fine-tunes **UniversalFakeDetect (UnivFD)**
+([Ojha, Li & Lee, CVPR 2023](https://github.com/Yuheng-Li/UniversalFakeDetect), MIT licence)
+to separate real photographs from AI-generated images. It emphasises
+**generalisation to generators never seen in training**, honest metrics
+(false positives on real photos first) and calibrated probabilities.
+
+## 1. What UnivFD is (verified against the official repo)
+
+| | Official implementation | This project |
+|---|---|---|
+| Backbone | OpenAI CLIP **ViT-L/14**, `clip.load("ViT-L/14")` (vendored `clip` package), frozen | Same OpenAI weights via Hugging Face `openai/clip-vit-large-patch14` (`CLIPVisionModelWithProjection`) |
+| Feature | `encode_image(x)`: CLS token → `ln_post` → projection, **768-d** | `image_embeds`: the same computation (QuickGELU, pre-LN, 768-d projection; checked at load time) |
+| Head | `nn.Linear(768, 1)`, one logit, **1 = fake** | Same |
+| Pretrained weights | `pretrained_weights/fc_weights.pth`: head only (`weight` 1×768, `bias` 1) | Same file, loaded **strictly** with SHA-256 check (`477100…7c847`) |
+| Eval preprocessing | `CenterCrop(224)`, CLIP mean/std, no resize | Same; images with shorter side < 224 are upscaled instead of zero-padded |
+| Training data | ProGAN (LSUN, 20 classes) only | Your data (default: ArtiFact) |
+
+The official code needs a GPU (`.cuda()` everywhere), imports the removed
+`scipy.ndimage.filters`, and has no requirements file. Rather than vendoring and
+patching it, this project uses the maintained Hugging Face port of the
+*identical* OpenAI checkpoint. **The architecture is unchanged.** The only
+addition is the ability to unfreeze the last N transformer blocks.
+
+### About `model.pt` in the repository root
+
+`model.pt` is **not** a UnivFD checkpoint. It is a mid-training snapshot
+(`epoch 2`, `global_step 32600`, internal val AUC 0.979) of the earlier
+ForensicFusion hybrid: DINOv2-small + ConvNeXt V2-Tiny + high-pass CNN +
+FFT CNN, fused by a small transformer, with a 33-way generator head. It cannot
+initialise UnivFD. It is kept as an **external baseline**:
+`models/legacy_fusion.py` rebuilds that architecture exactly (strict load; also
+translates DINOv2 parameter names renamed in transformers 5) so the evaluation
+report compares it alongside UnivFD. It was trained on a random split of all 33
+ArtiFact sources, so on ArtiFact it has seen every "unseen" generator and
+probably some test images. Compare it fairly only on external data (e.g. your
+own FLUX/SDXL set).
+
+## 2. Layout
+
+```
+ai_image_detector/
+├── configs/config.yaml          all hyper-parameters, data sources and splits
+├── datasets/README.md           where to obtain data legally, supported layouts
+├── models/
+│   ├── univfd.py                UnivFD: CLIP ViT-L/14 + Linear(768,1), staged unfreezing, LLRD
+│   ├── hybrid_detector.py       experimental UnivFD + NPR pixel-forensic branch
+│   ├── legacy_fusion.py         rebuild of the old ForensicFusion model (model.pt)
+│   └── __init__.py              build_model / load_detector (uniform interface)
+├── training/
+│   ├── train.py                 staged trainer (feature cache, AMP, AdamW, cosine, early stopping, resume)
+│   ├── validate.py              logits collection + validation scoring
+│   └── losses.py                weighted BCE (class / class+source balancing)
+├── evaluation/
+│   ├── evaluate.py              per-generator, unseen vs seen, robustness, report.md/json
+│   └── metrics.py               metrics, threshold selection, temperature scaling
+├── inference/predict.py         JSON prediction for image paths
+├── scripts/
+│   ├── download_weights.py      official head (sha-checked) + CLIP pre-fetch
+│   ├── prepare_dataset.py       collect → verify → dedup → leakage-safe split → manifest
+│   └── dataset_stats.py         statistics + leakage checks
+├── utils/                       dataset_utils, preprocessing, checkpoint_utils, common
+├── checkpoints/                 univfd_fc_weights.pth (official, 4 KB)
+├── tests/                       unit tests + end-to-end CPU smoke test
+├── requirements.txt
+└── train.py                     entry point
+```
+
+All commands run from the **repository root**.
+
+## 3. Setup
+
+```bash
+pip install -r ai_image_detector/requirements.txt
+python -m ai_image_detector.scripts.download_weights      # head (sha256-checked) + CLIP ViT-L/14 (~1.7 GB, cached)
+python -m pytest ai_image_detector/tests -q               # ~10 s on CPU, no downloads
+```
+
+Hardware: stage 2 (ViT-L/14, 224 px, batch 32, AMP) fits a 16 GB T4/P100
+(Kaggle, Colab). bf16 is used on Ampere+ GPUs, fp16 + GradScaler on older ones.
+If you run out of memory, use `--set loader.batch_size=16 --set training.stage2.gradient_accumulation_steps=2`.
+
+## 4. Data preparation
+
+See [datasets/README.md](datasets/README.md) for sources and licences. Configure
+`data.sources` (ArtiFact, pre-split folders, or single labelled folders), then:
+
+```bash
+python -m ai_image_detector.scripts.prepare_dataset
+python -m ai_image_detector.scripts.dataset_stats --manifest outputs/univfd/data/manifest.csv
+```
+
+`prepare_dataset` performs:
+
+1. **Collect** JPG/JPEG/PNG/WebP files and cap each source (`max_images_per_source`).
+2. **Verify** every file decodes fully (truncated, corrupt and tiny files go to `rejected_files.csv`).
+3. **Hash**: SHA-256 (exact duplicates) and 64-bit dHash (near duplicates
+   after resizing or re-compression, found with multi-index hashing).
+4. **Split by generator**: `test_only_sources` and `validation_only_sources`
+   never appear elsewhere. Other sources are split 80/10/10 **by duplicate group**,
+   so copies of one picture never straddle splits.
+5. **Leakage guard**: any remaining cross-split group keeps only its copy in the
+   most protected split (test > validation > train). `verify_no_leakage` is
+   re-checked whenever training or evaluation loads the manifest.
+
+Default generator-separated protocol on ArtiFact:
+
+| | Sources |
+|---|---|
+| Train (+ in-distribution val/test share) | stable_diffusion, pro_gan, big_gan, stylegan2, cycle_gan, star_gan, gau_gan, ddpm, taming_transformer, lama, face_synthetics; real: coco, imagenet, lsun, afhq, celebahq, ffhq |
+| Validation only (checkpoint selection) | stylegan1, diffusion_gan, generative_inpainting |
+| **Test only (never seen)** | latent_diffusion, glide, vq_diffusion, palette, denoising_diffusion_gan, stylegan3, projected_gan, gansformer, cips, mat, sfhq; **real**: landscape, metfaces |
+
+ArtiFact contains no SDXL, FLUX, DALL-E 3 or Midjourney. Add those as
+`type: directory` sources with `split: test` to measure them as truly unseen.
+
+Class imbalance is handled by loss weighting (`training.balance: class_source`):
+both classes weigh the same, and so does each source within a class.
+
+## 5. Training
+
+```bash
+python -m ai_image_detector.train                       # stages enabled in the config (1 and 2)
+python -m ai_image_detector.train --resume              # continue after an interruption
+python -m ai_image_detector.train --stages 1            # head only
+python -m ai_image_detector.train --set training.stage3.enabled=true   # also try full fine-tuning
+tensorboard --logdir outputs/univfd/logs/tensorboard
+```
+
+| Stage | Trainable | Default |
+|---|---|---|
+| 0 | Official UnivFD head: evaluated on validation as the reference point | always |
+| 1 | `Linear(768,1)` initialised from the official head. CLIP features are computed once (2 augmented views per training image) and cached, so epochs take seconds | 30 epochs, lr 1e-3, patience 5 |
+| 2 | Last 2 of 24 blocks + post-LN + projection + head. Layer-wise LR decay 0.8, AMP, AdamW, cosine with warm-up, grad-clip 1.0 | 5 epochs, head 1e-4, blocks ≤1e-5, patience 2 |
+| 3 | Entire network | off. Kept only if validation AUC beats stage 2 by ≥ 0.002 |
+
+Each stage keeps its best epoch by validation ROC-AUC. Validation contains
+held-out generators, so the selection rewards generalisation. A later stage is
+adopted only if it beats the previous one. The final model is then calibrated on
+validation: **temperature scaling** plus a decision threshold (default: highest
+recall with **≤ 5 % false positives on real validation photos**).
+
+Outputs in `outputs/univfd/`:
+- `checkpoints/univfd_finetuned.pt`: final model, with calibration and version string.
+- `training_summary.json`: official vs. fine-tuned validation metrics.
+- `logs/`: `history.jsonl`, TensorBoard and `train.log`.
+
+Checkpoints store only fine-tuned tensors (~100 MB for stage 2). The frozen rest
+is reloaded from CLIP, and every key and shape is verified.
+
+Augmentations are applied identically to both classes:
+- Random rescale ×0.5–1.5 with random resampling filter.
+- Mild brightness/contrast change.
+- Gaussian blur σ 0.1–2.
+- Mild Gaussian noise.
+- JPEG compression, quality 50–100.
+- Random crop and horizontal flip.
+
+These are milder than UnivFD's defaults (blur and JPEG at p=0.5, JPEG down to
+quality 30). The aim is robustness to sharing and compression without erasing
+the forensic signal.
+
+## 6. Evaluation and the comparison report
+
+```bash
+python -m ai_image_detector.evaluation.evaluate \
+    --models official finetuned=outputs/univfd/checkpoints/univfd_finetuned.pt legacy=model.pt \
+    --fit-on-validation
+```
+
+This writes `outputs/univfd/evaluation/test/report.md`, `report.json` and per-model `predictions_*.csv`:
+
+- **Summary per model:** accuracy, precision, recall, F1, ROC-AUC, AP, FPR (real photos flagged), confusion matrix.
+- **Unseen vs. seen:** ROC-AUC restricted to generators that were never in training.
+- **Per AI generator:** ROC-AUC against all real images, and recall. **Per real source:** false-positive rate.
+- **Robustness:** JPEG q95/75/50, rescale ×0.75/×0.5, blur σ1/2, noise σ5/10, and re-sampling to a shorter side of 256/512/1024. Every model sees an identical stratified subset.
+- **By native resolution**, and **calibration** (ECE, Brier).
+- **Comparison:** each model's ΔAUC on unseen generators and ΔFPR relative to the first model listed.
+
+`--fit-on-validation` gives every model (including official UnivFD and the
+legacy model, which have no stored calibration) a temperature and threshold
+fitted on the same validation split. Threshold-dependent numbers are then
+comparable. ROC-AUC is threshold-free either way.
+
+**Deciding whether fine-tuning helped:** look at *ROC-AUC unseen* and *FPR*
+in the summary, and at the per-generator table for test-only generators. A gain
+only on seen generators means memorisation, not generalisation.
+
+## 7. Inference
+
+```bash
+python -m ai_image_detector.inference.predict photo.jpg \
+    --checkpoint outputs/univfd/checkpoints/univfd_finetuned.pt [--threshold 0.6]
+```
+
+```json
+{
+  "image": "photo.jpg",
+  "prediction": "AI-generated",
+  "ai_probability": 0.94,
+  "real_probability": 0.06,
+  "confidence": "high",
+  "threshold": 0.4123,
+  "calibrated": true,
+  "model_version": "univfd-stage2-20261202-1a2b3c4d",
+  "note": "Statistical estimate from a detector calibrated on its validation data. Not proof of origin; ..."
+}
+```
+
+- **`ai_probability`** is the temperature-scaled probability. It is calibrated
+  on validation data, so it is an estimate under that distribution, **not proof**.
+- **`confidence`** is `high` when the predicted class has probability ≥ 0.90,
+  and `medium` at ≥ 0.70. It is always `low` within 0.05 of the threshold.
+- **Without `--checkpoint`**, the official UnivFD weights are used, uncalibrated, with threshold 0.5.
+
+## 8. Hybrid pixel-forensic branch (experimental)
+
+`models/hybrid_detector.py` adds an NPR branch (Tan et al., CVPR 2024). It is a
+small CNN on `x − upsample(downsample(x))`, which targets generator up-sampling
+artefacts. The fused logit is `univfd_logit + npr_logit` with the NPR output
+**zero-initialised**, so training starts exactly at the UnivFD baseline.
+
+Adopt it only if it wins on unseen generators:
+
+```bash
+python -m ai_image_detector.train --set model.type=hybrid --set output_dir=outputs/hybrid --stages 1,2
+python -m ai_image_detector.evaluation.evaluate --fit-on-validation \
+    --models finetuned=outputs/univfd/checkpoints/univfd_finetuned.pt \
+             hybrid=outputs/hybrid/checkpoints/univfd_finetuned.pt
+```
+
+Both runs reuse the same manifest, so their test sets are identical. NPR-style
+features are known to be fragile under JPEG, so check the robustness table as
+well as clean AUC.
+
+## 9. Kaggle / Colab quick start
+
+```bash
+# Kaggle: add the "awsaf49/artifact-dataset" input, enable GPU (T4/P100), internet ON
+!git clone <this repo> && cd ForensicFusion
+!pip install -q -r ai_image_detector/requirements.txt
+!python -m ai_image_detector.scripts.download_weights
+!python -m ai_image_detector.scripts.prepare_dataset --set output_dir=/kaggle/working/univfd \
+      --set data.manifest=/kaggle/working/univfd/data/manifest.csv
+!python -m ai_image_detector.train --set output_dir=/kaggle/working/univfd \
+      --set data.manifest=/kaggle/working/univfd/data/manifest.csv
+!python -m ai_image_detector.evaluation.evaluate --fit-on-validation --set output_dir=/kaggle/working/univfd \
+      --set data.manifest=/kaggle/working/univfd/data/manifest.csv \
+      --models official finetuned=/kaggle/working/univfd/checkpoints/univfd_finetuned.pt
+```
+
+For Colab, point `data.sources[*].root` at your mounted data. Copy the data to
+local disk first: reading many small files from Google Drive is very slow. If
+the session dies, rerun `train` with `--resume`.
+
+## 10. Reproducibility
+
+- **Fixed inputs:** one seed (`seed: 42`) drives sampling, splitting, augmentation-view seeds and loader order.
+- **Frozen dataset:** the manifest is the single source of truth. Rebuilding it requires `--force`.
+- **Traceable model:** checkpoints embed the full config, stage, metrics, calibration and a content-hash version string.
+- **Not bit-exact:** GPU kernels (AMP, cuDNN) are not fully deterministic, so expect tiny run-to-run differences.
+
+## 11. Limitations
+
+- No detector reliably flags every generator. New generators, heavy editing,
+  inpainting of small regions, screenshots and strong re-compression all reduce
+  accuracy. The robustness table shows where.
+- Biases in training data, such as format, resolution or content differences
+  between classes, become shortcuts. `dataset_stats` reports format and
+  resolution by class, so check it.
+- Calibration holds for data resembling the validation split. On a new domain,
+  re-fit the calibration with `evaluate --fit-on-validation` on representative data.

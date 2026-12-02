@@ -1,0 +1,199 @@
+# =====================================================================
+# UnivFD fine-tuning configuration
+# Any value can be overridden from the command line:
+#   python -m ai_image_detector.train --config ... --set training.stage2.epochs=3
+# =====================================================================
+
+seed: 42
+output_dir: "outputs/univfd"          # checkpoints, logs and reports go below this
+
+# ---------------------------------------------------------------------
+# Model
+# ---------------------------------------------------------------------
+model:
+  type: "univfd"                      # "univfd" | "hybrid" (experimental, see README)
+  # Hugging Face port of OpenAI CLIP ViT-L/14 - the same weights UnivFD loads
+  # through clip.load("ViT-L/14").
+  clip_name: "openai/clip-vit-large-patch14"
+  # Official UnivFD linear head (pretrained_weights/fc_weights.pth in the repo).
+  # Download with: python -m ai_image_detector.scripts.download_weights
+  head_weights: "ai_image_detector/checkpoints/univfd_fc_weights.pth"
+  head_weights_sha256: "477100745713bcc957beb2b40859536859b6483fd6301b3b9293151b194c7847"
+  hybrid:
+    npr_channels: 64                  # width of the pixel-forensic branch
+    dropout: 0.1
+
+# ---------------------------------------------------------------------
+# Data sources -> prepare_dataset builds one manifest CSV from them
+# ---------------------------------------------------------------------
+data:
+  manifest: "outputs/univfd/data/manifest.csv"
+  image_extensions: [".jpg", ".jpeg", ".png", ".webp"]
+
+  sources:
+    # ArtiFact (Kaggle: awsaf49/artifact-dataset). One folder per source,
+    # each with a metadata.csv. Generator = folder name.
+    - type: "artifact"
+      enabled: true
+      root: "/kaggle/input/datasets/awsaf49/artifact-dataset"
+
+    # Generic pre-split layout:
+    #   <root>/{train,validation,test}/{real,ai_generated}/[<generator>/]*.jpg
+    - type: "split_folders"
+      enabled: false
+      root: "dataset"
+
+    # A single folder of images with a fixed label / generator, e.g. your own
+    # FLUX, SDXL, Midjourney or DALL-E downloads. `split: test` keeps it out of
+    # training and validation entirely.
+    - type: "directory"
+      enabled: false
+      root: "external/flux"
+      label: "ai_generated"           # "real" | "ai_generated"
+      generator: "flux"
+      split: "test"
+
+  # Per-source cap applied before hashing, so preparation stays tractable on
+  # a Kaggle CPU budget. null = use everything.
+  max_images_per_source: 5000
+
+  # Generator-separated split. Sources listed here never appear in any other
+  # split. Every remaining source is divided by `ratios` (group-aware, so exact
+  # and near duplicates always land in the same split).
+  split:
+    ratios: { train: 0.80, validation: 0.10, test: 0.10 }
+    # Held out from training, used for checkpoint selection, so selection
+    # rewards generalisation instead of memorisation.
+    validation_only_sources: ["stylegan1", "diffusion_gan", "generative_inpainting"]
+    # Never seen during training or validation.
+    test_only_sources:
+      - "latent_diffusion"
+      - "glide"
+      - "vq_diffusion"
+      - "palette"
+      - "denoising_diffusion_gan"
+      - "stylegan3"
+      - "projected_gan"
+      - "gansformer"
+      - "cips"
+      - "mat"
+      - "sfhq"
+      # Unseen *real* domains -> measures false positives on new photo types.
+      - "landscape"
+      - "metfaces"
+
+  cleaning:
+    workers: 8
+    min_side: 32                      # smaller images are discarded
+    remove_exact_duplicates: true     # SHA-256 of file bytes
+    near_duplicate_hamming: 3         # 64-bit dHash distance; -1 disables
+    max_bucket_size: 2000             # skip pathological LSH buckets (e.g. blank images)
+
+# ---------------------------------------------------------------------
+# Preprocessing (UnivFD/CLIP)
+# ---------------------------------------------------------------------
+preprocessing:
+  crop_size: 224
+  # UnivFD evaluates with CenterCrop(224) and no resize. Images whose shorter
+  # side is below crop_size are upscaled (bicubic) instead of zero-padded.
+  upscale_small_images: true
+
+augmentation:
+  # Applied identically to both classes, in this order:
+  # rescale -> colour -> blur -> noise -> JPEG -> random crop -> flip
+  rescale_probability: 0.30
+  rescale_range: [0.5, 1.5]
+  color_probability: 0.20
+  brightness: 0.10
+  contrast: 0.10
+  blur_probability: 0.20            # UnivFD: 0.5
+  blur_sigma: [0.1, 2.0]            # UnivFD: [0, 3]
+  noise_probability: 0.10
+  noise_std: [1.0, 6.0]             # in 0-255 pixel units
+  jpeg_probability: 0.40            # UnivFD: 0.5
+  jpeg_quality: [50, 100]           # UnivFD: [30, 100]
+  horizontal_flip: true
+
+# ---------------------------------------------------------------------
+# Training
+# ---------------------------------------------------------------------
+loader:
+  batch_size: 32
+  eval_batch_size: 64
+  num_workers: 4
+  pin_memory: true
+
+training:
+  # Loss re-weighting: "none" | "class" | "class_source"
+  # class_source gives each class equal weight and, within a class, each
+  # generator/source equal weight, so one large source cannot dominate.
+  balance: "class_source"
+  mixed_precision: true             # bf16 when supported, otherwise fp16 + GradScaler
+  selection_metric: "roc_auc"       # validation metric for checkpointing / early stopping
+
+  stage1:                           # linear head only, backbone frozen
+    enabled: true
+    cache_features: true            # run CLIP once, then train the head on cached features
+    augmented_views: 2              # augmented copies of each training image to cache
+    epochs: 30
+    batch_size: 512
+    learning_rate: 0.001
+    weight_decay: 0.0001
+    warmup_epochs: 1
+    early_stopping_patience: 5
+
+  stage2:                           # last transformer blocks + head
+    enabled: true
+    train_last_n_blocks: 2          # of 24
+    epochs: 5
+    head_learning_rate: 0.0001
+    backbone_learning_rate: 0.00001 # for the last block; earlier blocks decay below
+    layer_decay: 0.8
+    weight_decay: 0.05
+    warmup_ratio: 0.05
+    gradient_clip_norm: 1.0
+    gradient_accumulation_steps: 1
+    max_steps_per_epoch: null       # cap for very large datasets
+    early_stopping_patience: 2
+    min_improvement: 0.001
+
+  stage3:                           # full fine-tuning: off by default
+    enabled: false
+    # Only kept if validation improves on stage 2 by at least this much.
+    min_improvement: 0.002
+    epochs: 2
+    head_learning_rate: 0.00002
+    backbone_learning_rate: 0.000005
+    layer_decay: 0.85
+    weight_decay: 0.05
+    warmup_ratio: 0.05
+    gradient_clip_norm: 1.0
+    gradient_accumulation_steps: 2
+    max_steps_per_epoch: null
+    early_stopping_patience: 1
+
+# ---------------------------------------------------------------------
+# Calibration, evaluation and inference
+# ---------------------------------------------------------------------
+calibration:
+  temperature_scaling: true         # fitted on validation logits
+  # Threshold rule fitted on validation: "fixed" | "f1" | "youden" | "target_fpr"
+  threshold_rule: "target_fpr"
+  target_fpr: 0.05                  # at most 5% of validation real photos flagged
+  fixed_threshold: 0.5
+
+evaluation:
+  robustness:
+    jpeg_quality: [95, 75, 50]
+    resize_scale: [0.75, 0.5]
+    blur_sigma: [1.0, 2.0]
+    noise_std: [5.0, 10.0]
+    resolution_shorter_side: [256, 512, 1024]
+  # Robustness passes run on a fixed random subset to bound runtime. null = all.
+  robustness_max_samples: 4000
+  resolution_bins: [256, 512, 1024]
+
+inference:
+  confidence_bands:                 # distance of calibrated probability from 0 or 1
+    high: 0.90
+    medium: 0.70
