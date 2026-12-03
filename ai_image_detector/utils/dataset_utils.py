@@ -112,7 +112,7 @@ def collect_artifact(root: Path, extensions: set[str], only_existing: bool = Fal
     ``only_existing`` drops rows whose image file is absent, e.g. when only a
     subset was extracted with ``scripts/extract_artifact_subset.py``.
     """
-    metadata_files = sorted(root.glob("**/metadata.csv"))
+    metadata_files = find_metadata_files(root)
     if not metadata_files:
         raise FileNotFoundError(f"No metadata.csv found below {root}. Is this the ArtiFact dataset?")
     frames = []
@@ -143,6 +143,19 @@ def collect_artifact(root: Path, extensions: set[str], only_existing: bool = Fal
     if not frames:
         raise RuntimeError(f"No usable ArtiFact metadata below {root}")
     return pd.concat(frames, ignore_index=True)
+
+
+def find_metadata_files(root: Path, max_depth: int = 4) -> list[Path]:
+    """metadata.csv files at the shallowest depth below ``root`` that has any.
+
+    A recursive ``**`` glob would walk all ~2.5M ArtiFact images, which takes a
+    very long time on network storage such as Kaggle's /kaggle/input.
+    """
+    for depth in range(max_depth + 1):
+        found = sorted(root.glob("/".join(["*"] * depth + ["metadata.csv"])))
+        if found:
+            return found
+    return []
 
 
 def _resolve_artifact_paths(raw: pd.Series, folder: Path, root: Path,

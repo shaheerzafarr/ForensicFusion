@@ -26,7 +26,7 @@ from pathlib import Path
 
 from tqdm.auto import tqdm
 
-from ..utils.dataset_utils import cap_per_source, collect_artifact
+from ..utils.dataset_utils import cap_per_source, collect_artifact, find_metadata_files
 
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
@@ -49,7 +49,7 @@ def plan(root: Path, per_source: int, max_bytes: float, seed: int, workers: int)
 def write_zip(frame, root: Path, out: Path, workers: int) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_suffix(".partial")
-    metas = sorted(root.glob("**/metadata.csv"))
+    metas = find_metadata_files(root)
     with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_STORED, allowZip64=True) as zf:
         for meta in metas:
             zf.write(meta, meta.relative_to(root).as_posix())
