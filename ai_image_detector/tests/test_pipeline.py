@@ -89,3 +89,24 @@ def test_full_pipeline(tmp_path, tiny_clip, head_file, capsys):
     assert abs(output["ai_probability"] + output["real_probability"] - 1) < 1e-3
     assert output["confidence"] in {"high", "medium", "low"}
     assert output["model_version"] == summary["model_version"]
+
+
+def test_time_budget_stops_training_but_still_saves_a_model(tmp_path, tiny_clip, head_file):
+    import torch
+
+    config = _write_config(tmp_path, head_file)
+    prepare_dataset.main(["--config", str(config)])
+    tiny = "training.time_budget_hours=0.000001"
+
+    # an image stage always finishes its first epoch, then stops before an epoch that would not fit
+    summary = train.main(["--config", str(config), "--device", "cpu", "--stages", "2",
+                          "--set", "training.stage2.epochs=3", "--set", tiny])
+    assert Path(summary["final_checkpoint"]).is_file()
+    latest = torch.load(tmp_path / "out" / "checkpoints" / "stage2_latest.pt", weights_only=False)
+    assert latest["training_state"]["epoch"] == 1
+    assert latest["training_state"]["epoch_seconds"] > 0
+
+    # once the budget is used up, later stages are skipped and the earlier stage is kept
+    summary = train.main(["--config", str(config), "--device", "cpu", "--stages", "1,2", "--set", tiny])
+    assert summary["selected_stage"] == "stage1"
+    assert set(summary["stage_scores"]) == {"stage1"}

@@ -131,6 +131,12 @@ training:
   mixed_precision: true             # bf16 when supported, otherwise fp16 + GradScaler
   selection_metric: "roc_auc"       # validation metric for checkpointing / early stopping
 
+  # Wall-clock limit for this training run (hours, null = none). Before each
+  # epoch the trainer checks whether another epoch (timed from the last one)
+  # still fits; if not it stops, keeps the best checkpoint and still calibrates
+  # and saves the final model. Use it on Kaggle/Colab, which kill long sessions.
+  time_budget_hours: null
+
   stage1:                           # linear head only, backbone frozen
     enabled: true
     cache_features: true            # run CLIP once, then train the head on cached features

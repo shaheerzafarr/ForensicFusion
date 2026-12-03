@@ -120,6 +120,12 @@ class Trainer:
         self.univfd: UnivFD = self.model if isinstance(self.model, UnivFD) else self.model.univfd
         self.selection_metric = cfg["training"]["selection_metric"]
         self._val_loader = None
+        budget = cfg["training"].get("time_budget_hours")
+        self.deadline = time.monotonic() + float(budget) * 3600 if budget else None
+
+    def _fits_in_budget(self, seconds: float) -> bool:
+        """True if work estimated to take ``seconds`` can finish before the time budget runs out."""
+        return self.deadline is None or time.monotonic() + seconds <= self.deadline
 
     def _limit(self, frame: pd.DataFrame, limit: int | None) -> pd.DataFrame:
         frame = frame.reset_index(drop=True)
@@ -300,9 +306,16 @@ class Trainer:
             best, patience, start_epoch, update = ts["best"], ts["patience"], ts["epoch"] + 1, ts["update"]
             LOGGER.info("[%s] resumed after epoch %d (best %.4f)", stage, ts["epoch"], best)
 
+        # duration of the last epoch, carried over a resume so the budget check works from the first epoch
+        epoch_seconds = float(ts.get("epoch_seconds", 0.0)) if resume and latest_path.is_file() else 0.0
         for epoch in range(start_epoch, epochs + 1):
             if patience >= int(scfg["early_stopping_patience"]):
                 break
+            if best_path.is_file() and epoch_seconds and not self._fits_in_budget(epoch_seconds):
+                LOGGER.warning("[%s] stopping before epoch %d: another epoch (~%.0f min) would exceed "
+                               "training.time_budget_hours", stage, epoch, epoch_seconds / 60)
+                break
+            epoch_start = time.monotonic()
             self.model.train()
             optimizer.zero_grad(set_to_none=True)
             running, seen = 0.0, 0
@@ -348,8 +361,9 @@ class Trainer:
             self._checkpoint(latest_path, stage, metrics, full=full, training_state={
                 "optimizer": optimizer.state_dict(), "scheduler": scheduler.state_dict(),
                 "scaler": scaler.state_dict(), "epoch": epoch, "update": update,
-                "best": best, "patience": patience,
+                "best": best, "patience": patience, "epoch_seconds": time.monotonic() - epoch_start,
             })
+            epoch_seconds = time.monotonic() - epoch_start
         if not best_path.is_file():
             raise RuntimeError(f"{stage} produced no checkpoint")
         self._load_into_model(best_path)
@@ -374,6 +388,9 @@ class Trainer:
                 LOGGER.info("[%s] already complete, loading %s", stage, done[stage]["checkpoint"])
                 self._load_into_model(done[stage]["checkpoint"])
                 candidates.append((stage, done[stage]["best_score"], done[stage]["checkpoint"]))
+                continue
+            if candidates and not self._fits_in_budget(0):
+                LOGGER.warning("[%s] skipped: training.time_budget_hours is used up", stage)
                 continue
             seed_everything(self.seed + number)
             scfg = tcfg[stage]
