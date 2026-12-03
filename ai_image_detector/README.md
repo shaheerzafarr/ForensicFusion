@@ -258,17 +258,29 @@ The same steps by hand:
       --models official finetuned=/kaggle/working/univfd/checkpoints/univfd_finetuned.pt
 ```
 
-**Colab:** open [notebooks/train_colab.ipynb](notebooks/train_colab.ipynb)
-(badge at the top of the notebook) and set `ARTIFACT_SOURCE` to your ArtiFact
-zip on Drive. The notebook:
+Kaggle stops sessions after 12 h. The notebook passes
+`training.time_budget_hours` so training stops before an epoch that would not
+fit and the final model is still calibrated and saved. Attaching an earlier
+version's output as an input makes it resume that run.
 
-- extracts a fixed 5,000-per-source subset to local disk with
-  `scripts/extract_artifact_subset.py`, because reading many small files from
-  Drive is very slow;
-- keeps the manifest, checkpoints and logs on Drive
-  (`configs/config_colab.yaml`);
-- trains with `--resume`, so after a disconnect you re-run cells 1–6, then the
-  training cell.
+**Colab:** the full ArtiFact dataset does not fit on Colab, so the data comes
+from Kaggle:
+
+1. Run [notebooks/export_artifact_subset_kaggle.ipynb](notebooks/export_artifact_subset_kaggle.ipynb)
+   once on Kaggle (CPU). `scripts/export_artifact_subset.py` packs at most
+   5,000 original images per source and class into `artifact_subset.zip`
+   (kept under 18 GB) in that notebook's Output.
+2. Put your Kaggle API token at `MyDrive/ForensicFusion/kaggle.json` and set
+   `KAGGLE_SUBSET_NOTEBOOK` in cell 3 of
+   [notebooks/train_colab.ipynb](notebooks/train_colab.ipynb).
+3. *Runtime → Run all*. Each session downloads the zip (`kaggle kernels
+   output`) and extracts it to local disk, because reading many small files
+   from Drive is very slow. The manifest, checkpoints (after every epoch) and
+   logs stay on Drive (`configs/config_colab.yaml`), and training runs with
+   `--resume`. After a disconnect, *Run all* again continues from the last
+   completed epoch.
+
+`DATA_MODE = 'zip'` or `'folder'` uses an ArtiFact copy on Drive instead.
 
 ## 10. Reproducibility
 

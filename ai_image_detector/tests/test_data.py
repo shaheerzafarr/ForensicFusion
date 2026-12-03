@@ -146,3 +146,37 @@ def test_artifact_subset_extraction_and_loading(tmp_path):
     assert cfg["loader"]["num_workers"] == 2
     assert cfg["data"]["sources"][0]["only_existing_files"] is True
     assert cfg["training"]["stage2"]["train_last_n_blocks"] == 2       # inherited
+
+
+def test_artifact_export_roundtrip(tmp_path):
+    import zipfile
+
+    from ai_image_detector.scripts.export_artifact_subset import main as export_main
+    from ai_image_detector.scripts.extract_artifact_subset import extract_zip
+    from ai_image_detector.utils.dataset_utils import collect_artifact
+
+    root = tmp_path / "artifact"
+    for source, target, n in (("coco", 0, 12), ("glide", 1, 9)):
+        rows = ["image_path,target,category"]
+        for i in range(n):
+            make_image(root / source / "images" / f"{i}.jpg", "real" if target == 0 else "fake", i, (64, 64))
+            rows.append(f"images/{i}.jpg,{target},x")
+        (root / source / "metadata.csv").write_text("\n".join(rows))
+
+    out = tmp_path / "out" / "subset.zip"
+    export_main(["--root", str(root), "--out", str(out), "--per-source", "5", "--workers", "4"])
+    names = zipfile.ZipFile(out).namelist()
+    assert {"coco/metadata.csv", "glide/metadata.csv"} <= set(names)
+    assert sum(n.endswith(".jpg") for n in names) == 10
+
+    dest = tmp_path / "dest"
+    extract_zip(out, dest, per_source=None, seed=0)
+    frame = collect_artifact(dest, {".jpg"}, only_existing=True)
+    assert len(frame) == 10 and dict(frame.groupby("generator")["label"].first()) == {"coco": 0, "glide": 1}
+
+    # a size limit lowers the per-source cap instead of failing
+    small = tmp_path / "small.zip"
+    quarter = sum(p.stat().st_size for p in root.rglob("*.jpg")) / 4    # < the 10 images selected above
+    export_main(["--root", str(root), "--out", str(small), "--per-source", "5", "--workers", "4",
+                 "--max-gb", str(quarter / 1e9)])
+    assert sum(n.endswith(".jpg") for n in zipfile.ZipFile(small).namelist()) < 10
