@@ -109,10 +109,15 @@ def get_device(preferred: str | None = None) -> torch.device:
 
 
 def autocast_dtype(device: torch.device, enabled: bool) -> torch.dtype | None:
-    """bf16 where supported (Ampere+), fp16 on older CUDA GPUs (T4/P100), none on CPU."""
+    """bf16 on Ampere+ (compute capability >= 8), fp16 on older CUDA GPUs (T4/V100/P100), none on CPU.
+
+    ``torch.cuda.is_bf16_supported()`` is not used: it also returns True on a T4,
+    where bf16 is only emulated and runs many times slower than fp16.
+    """
     if not enabled or device.type != "cuda":
         return None
-    return torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    major, _ = torch.cuda.get_device_capability(device)
+    return torch.bfloat16 if major >= 8 else torch.float16
 
 
 def sha256_file(path: str | Path, chunk_size: int = 1 << 20) -> str:
