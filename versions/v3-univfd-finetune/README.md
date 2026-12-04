@@ -1,14 +1,23 @@
-# v3 · UnivFD fine-tuning (final)
+# Stage 3 · v3 UnivFD fine-tuning (final)
 
 | | |
 |---|---|
 | **Period** | 2 – 4 Dec 2026 (`a87f617` onwards) |
 | **Author** | shaheerzafarr |
-| **Status** | **Final version** of the project: development closed on 4 Dec 2026 after the external test |
+| **Stage** | 3 of 3 in [the journey](../JOURNEY.md): **the final version**. Development closed on 4 Dec 2026 after the final evaluation |
 | **Code** | [`code/ai_image_detector/`](code/ai_image_detector/). The full technical manual is its [README](code/ai_image_detector/README.md) |
 | **Released model** | [`models/univfd_finetuned.pt`](models/MODEL_CARD.md): `univfd-stage2-20261203-fa94fc89` |
 | **Headline result** | ArtiFact test ROC-AUC **0.949**; on generators **unseen in training: 0.946** (official UnivFD: 0.819) |
 | **Final test** | 200 new ArtiFact-style images from the internet (none in the training manifest): accuracy **88.5%**, ROC-AUC **0.972**, false positives **2%**. See [Final evaluation](#final-evaluation) |
+
+## In the journey
+
+| | |
+|---|---|
+| **Starting point** | [Stage 1](../v1-multi-expert-fusion/) and [Stage 2](../v2-convnext-residual/) built clean data handling and cloud training, but could not yet measure performance on unseen generators |
+| **Question** | Can a published generalising detector be adapted to do better on generators it has never seen? |
+| **Outcome** | ROC-AUC 0.946 on 11 unseen generators (official UnivFD 0.819); confirmed on 200 new internet images (accuracy 88.5%, ROC-AUC 0.972) |
+| **Next** | The [stage report](RETROSPECTIVE.md#future-work) lists the data needed to extend the model to current generators |
 
 ## Folder contents
 
@@ -17,7 +26,7 @@ v3-univfd-finetune/
 ├── README.md                 this page
 ├── CHANGELOG.md              v3.0 → v3.5, with the reason for every change
 ├── RESULTS.md                full evaluation: ArtiFact test, final internet test, modern generators
-├── RETROSPECTIVE.md          what worked, open problems, roadmap to v4
+├── RETROSPECTIVE.md          stage report: what we built, learned, and future work
 ├── code/                     working directory for every command
 │   └── ai_image_detector/    the package: configs, models, training, evaluation,
 │                             inference, scripts, notebooks, tests
@@ -126,7 +135,7 @@ generalises to generators it never saw (ROC-AUC 0.971 on GLIDE and
 VQ-Diffusion vs 0.972 on seen generators). Its `high` and `medium` verdicts
 were correct 100% and 97% of the time. Its scope is the training domain:
 current generators at full resolution (the supplementary test) are outside
-it and are not detected reliably. The [retrospective](RETROSPECTIVE.md)
+it and are not detected reliably. The [stage report](RETROSPECTIVE.md)
 lists the data needed to extend it.
 
 Full tables: [RESULTS.md](RESULTS.md#final-test-200-artifact-style-images-from-the-internet).

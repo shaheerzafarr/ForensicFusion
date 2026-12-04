@@ -1,12 +1,21 @@
-# v2 · ConvNeXt + residual filters, balanced data
+# Stage 2 · v2 clean rebuild: ConvNeXt + residual filters, balanced data
 
 | | |
 |---|---|
 | **Period** | 17 Sep 2026 (2 commits: `841187c`, `a264200`) |
 | **Author** | shaheerzafarr |
-| **Status** | Archived. Superseded by [v3](../v3-univfd-finetune/) |
+| **Stage** | 2 of 3 in [the journey](../JOURNEY.md). Completed; its findings led to [v3](../v3-univfd-finetune/) |
 | **Code** | [`code/`](code/), the package that lived at the repository root until v3. Moved here with `git mv`, so `git log --follow` still shows its history |
-| **Recorded results** | None committed to the repository |
+| **Recorded results** | None: the design review led to the v3 pivot before long training runs |
+
+## In the journey
+
+| | |
+|---|---|
+| **Starting point** | [Stage 1](../v1-multi-expert-fusion/) showed that its score measured known generators, data was not de-duplicated or balanced, and runs were too slow |
+| **Question** | Can a clean, simpler pipeline give numbers we can trust? |
+| **Outcome** | A tested package with balanced, de-duplicated, exactly split data. The design review found that unseen generators still could not be measured, and that ImageNet features generalise poorly |
+| **Led to** | [Stage 3](../v3-univfd-finetune/): evaluation on held-out generators first, starting from UnivFD |
 
 ## Idea
 
@@ -79,7 +88,7 @@ python evaluate.py     --config config_kaggle.yaml
 ## Documents
 
 - [CHANGELOG.md](CHANGELOG.md)
-- [RETROSPECTIVE.md](RETROSPECTIVE.md): problems found and why the project
-  moved to v3.
+- [RETROSPECTIVE.md](RETROSPECTIVE.md): stage report: what we built, what we
+  learned, and why the project moved to v3.
 - [`code/README_original.md`](code/README_original.md): the README as written
   at the time.

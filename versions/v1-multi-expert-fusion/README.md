@@ -1,13 +1,22 @@
-# v1 · Multi-expert fusion detector
+# Stage 1 · v1 multi-expert fusion detector
 
 | | |
 |---|---|
 | **Period** | 16 Aug – 14 Sep 2026 (30 commits, `d61c90e` → `350643e`) |
 | **Authors** | shaheerzafarr, sarimzafarr |
-| **Status** | Archived. Superseded by [v2](../v2-convnext-residual/) |
+| **Stage** | 1 of 3 in [the journey](../JOURNEY.md). Completed; its findings led to [v2](../v2-convnext-residual/) |
 | **Code** | [`code/`](code/), the repository as it was at commit `350643e` |
 | **Trained weights** | [`models/model.pt`](models/MODEL_CARD.md) (local only, not in Git) |
-| **Best recorded score** | Validation ROC-AUC **0.979**, from a split where every generator was also in training. See the [retrospective](RETROSPECTIVE.md). |
+| **Best recorded score** | Validation ROC-AUC **0.979**, on generators that were also in training. What this measured is analysed in the [stage report](RETROSPECTIVE.md) |
+
+## In the journey
+
+| | |
+|---|---|
+| **Starting point** | The project goal: detect AI-generated images, including from generators never seen in training |
+| **Question** | Can combining content evidence and pixel evidence detect AI images? |
+| **Outcome** | A trained 4-expert model (val ROC-AUC 0.979) and a resumable cloud-training workflow. Analysis showed the score measured known generators only |
+| **Led to** | [Stage 2](../v2-convnext-residual/): make the numbers trustworthy and iteration fast |
 
 ## Idea
 
@@ -95,7 +104,7 @@ data is optimistic: it may have seen the test images during training.
 v1-multi-expert-fusion/
 ├── README.md            this page
 ├── CHANGELOG.md         v1.0 → v1.3, commit by commit
-├── RETROSPECTIVE.md     problems found, why the project moved to v2
+├── RETROSPECTIVE.md     stage report: lessons and the move to v2
 ├── code/                the repository as it was at commit 350643e
 └── models/
     ├── MODEL_CARD.md    checksum, training state, how to read the 0.979
@@ -105,7 +114,7 @@ v1-multi-expert-fusion/
 ## Documents
 
 - [CHANGELOG.md](CHANGELOG.md): what changed in v1.0 → v1.3.
-- [RETROSPECTIVE.md](RETROSPECTIVE.md): problems found and why the project
-  moved to v2.
+- [RETROSPECTIVE.md](RETROSPECTIVE.md): stage report: what we built, what we
+  learned, and why the project moved to v2.
 - [`code/README_original.md`](code/README_original.md): the README as written
   at the time.

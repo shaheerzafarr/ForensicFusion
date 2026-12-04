@@ -1,99 +1,107 @@
-# v3 retrospective (final)
+# Stage 3 report · v3 UnivFD fine-tuning (final)
 
-v3 is the final version of ForensicFusion. Development closed on 4 Dec 2026,
-after the model was tested on 200 new images downloaded from the internet. This
-page records what worked, what the final test showed, and what a future
-version should do.
+Part of [the ForensicFusion journey](../JOURNEY.md). Previous stage:
+[v2](../v2-convnext-residual/RETROSPECTIVE.md). This is the final stage:
+development closed on 4 Dec 2026 after the final evaluation on 200 new
+images.
 
-## What worked
+## Goal of this stage
 
-- **Evaluating on held-out generators first.** For the first time, the
-  project can show that the detector works on generators it never trained on:
-  ROC-AUC 0.946 on 11 unseen generators.
-- **Starting from UnivFD.** Fine-tuning a detector built for generalisation
-  beat its own published weights by +0.127 ROC-AUC on unseen generators, after
-  2.5 hours on one free T4.
-- **Staged fine-tuning.** The head alone reached 0.848 (validation); the last
-  2 CLIP blocks added +0.068. Training settled within 5 epochs, so more
-  compute would add little on this data.
-- **Calibrated, versioned output.** Every prediction states its threshold,
-  model version and a "not proof" disclaimer. The threshold is set for a
-  false-positive target, not an arbitrary 0.5.
-- **Runs that survive interruption.** Time budget, checkpoints after every
-  epoch on Drive, and resume. A disconnect now costs at most one epoch.
+Answer the project's real question, which the earlier stages could not
+measure: **does the detector work on generators it has never seen?** And
+deliver a model that gives calibrated, usable answers.
 
-## What the final test showed
+## What we built
 
-The released model was tested on 200 new images downloaded from the internet,
-of the same kind as its training data: real photos from COCO, ImageNet, FFHQ,
-CelebA-HQ, AFHQ and LSUN, and AI images from Stable Diffusion 1.5,
-StyleGAN2, BigGAN and the never-seen GLIDE and VQ-Diffusion, all as 200×200
-JPEG and none in the training manifest
-([run](runs/2026-12-04_artifact-style-test/),
+| Stage 1–2 lesson | Stage 3 answer |
+|---|---|
+| Scores never measured unseen generators | **Held-out generators:** 3 generators only in validation; 11 generators and 2 real sources only in test. Results reported separately for seen and unseen |
+| Duplicates could leak (byte hash misses re-encoded copies) | Near-duplicate grouping with a 64-bit perceptual hash (Hamming ≤ 3); groups never cross splits, and a leakage check stops the pipeline if one does |
+| ImageNet features learn generator fingerprints | Start from **UnivFD** (OpenAI CLIP ViT-L/14 + linear head), loaded from the official weights with a SHA-256 check |
+| Training signals rewarded memorising generators | No generator-ID head; loss balanced by class and by source |
+| Runs too slow to iterate | Staged fine-tuning: the head on **cached** CLIP features first, then only the last 2 of 24 blocks |
+| No calibration or prediction tool | Temperature scaling, a threshold for a 5% false-positive rate, and a JSON prediction tool with confidence, model version and a disclaimer |
+
+## Obstacles solved along the way
+
+| Obstacle | How it showed up | Solution | Version |
+|---|---|---|---|
+| Runs could end without a model | The first Kaggle run was killed at the 12-hour limit mid-epoch | Time budget that stops before an epoch that would not fit; checkpoints every epoch; resume | v3.2 |
+| The dataset did not fit in Colab | No local copy left | A 2.2 GB, 166,550-image export prepared once on Kaggle | v3.3 |
+| Notebook appeared frozen | A recursive search walked 2.5M files | Shallow metadata search | v3.3 |
+| Training ran at ~12 images/s | The T4 was **emulating** bf16 | fp16 on pre-Ampere GPUs: an epoch went from 1 h 53 min to 23 min (6.5×) | v3.4 |
+| Model failed to load on Windows | transformers 5 "hub kernels" | Disabled for reproducible, offline inference | v3.5 |
+| Verdict depended on the centre crop | A 941×1672 image scored 0.13–0.72 depending on the crop | Multi-crop inference with a view-agreement check | v3.5 |
+
+## What we measured
+
+**On the ArtiFact held-out test split** (20,003 images):
+
+| | Official UnivFD | v3 fine-tuned |
+|---|---|---|
+| ROC-AUC | 0.820 | **0.949** |
+| ROC-AUC, 11 unseen generators | 0.819 | **0.946** |
+| Accuracy | 51.7% | **86.6%** |
+
+**Final evaluation on 200 new internet images** of the training domain
+(COCO, ImageNet, FFHQ, CelebA-HQ, AFHQ, LSUN vs SD 1.5, StyleGAN2, BigGAN,
+GLIDE, VQ-Diffusion; 200×200 JPEG; none in the training manifest;
+[run](runs/2026-12-04_artifact-style-test/),
 [results](RESULTS.md#final-test-200-artifact-style-images-from-the-internet)):
 
-| | ArtiFact held-out test | Final test (internet, ArtiFact-style) |
+| | Official UnivFD | v3 fine-tuned |
 |---|---|---|
-| Accuracy | 86.6% | **88.5%** (95% CI 84.0–92.5%) |
-| ROC-AUC | 0.949 | **0.972** |
-| ROC-AUC, generators unseen in training | 0.946 | **0.971** |
-| Recall | 85.9% | **79.0%** |
-| FPR | 9.1% | **2.0%** |
+| Accuracy | 62.5% | **88.5%** (95% CI 84.0–92.5%) |
+| ROC-AUC | 0.793 | **0.972** |
+| ROC-AUC, unseen generators (GLIDE, VQ-Diffusion) | 0.863 | **0.971** |
+| Recall | 26.0% | **79.0%** |
+| Real photos wrongly flagged | 1% | 2% |
 
-- **The result holds on new images.** Fresh downloads from the same domain
-  scored as well as the ArtiFact test split, so the 0.949 was not an
-  artefact of the split.
-- **Generalisation to unseen generators is real.** GLIDE and VQ-Diffusion,
-  never seen in training, are ranked as well as the seen generators (ROC-AUC
-  0.971 vs 0.972).
-- **Fine-tuning was what made it work.** Official UnivFD reached 62.5%
-  accuracy on the same images; it caught 1 of 20 StyleGAN2 faces.
-- **Confidence labels are meaningful.** `high` verdicts were 100% correct and
-  `medium` 97.2%; errors fall in `low`.
-- **Remaining weak spots:** GLIDE (45% recall) and Stable Diffusion 1.5 (65%)
-  sit just below the threshold. The probabilities are under-confident (ECE
-  0.194).
+## What we learned
 
-**Outside the training domain**, a supplementary test with FLUX, DALL·E 3,
-Midjourney, SD3 and full-size Unsplash photos
-([run](runs/2026-12-04_modern-generators-test/)) gave 63.5% accuracy and
-ROC-AUC 0.654. This confirms that the model's scope is its training domain;
-current generators need new training data.
+- **Measuring the right thing changed everything.** With held-out generators
+  the project could, for the first time, show generalisation: 0.946 on
+  unseen generators against 0.949 overall.
+- **Building on published work paid off.** Fine-tuning UnivFD beat its own
+  weights by +0.127 ROC-AUC on unseen generators after 2.5 hours on one free
+  T4.
+- **Small, staged steps were enough.** The head alone reached 0.848
+  (validation); the last 2 CLIP blocks added +0.068. Training settled within
+  5 epochs.
+- **The result holds on new images.** Fresh downloads scored as well as the
+  test split, and unseen generators were ranked as well as seen ones (0.971
+  vs 0.972).
+- **Calibration makes the output usable.** `high` verdicts were 100% correct
+  and `medium` 97.2% on the final test; errors fall in `low`.
+- **The domain has a boundary.** A supplementary test with current
+  generators at full resolution (FLUX, DALL·E 3, Midjourney, SD3,
+  [run](runs/2026-12-04_modern-generators-test/)) reached 63.5% accuracy.
+  ArtiFact contains neither these generators nor large images, so this marks
+  where the next stage must start.
 
-## Problems found during v3
+## Remaining limitations
 
-| Problem | How it showed up | Status |
+| Limitation | Evidence | Path forward |
 |---|---|---|
-| T4 ran emulated bf16 | ~12 images/s; the first Kaggle run killed at 12 h | Fixed in v3.4 (6.5× faster) |
-| Runs could end without a model | Kaggle killed the run mid-epoch, losing all output | Fixed in v3.2 (time budget, resume) |
-| The full ArtiFact dataset does not fit in Colab | No local copy left | Fixed in v3.3 (2.2 GB export from Kaggle) |
-| Recursive search over 2.5M files | The notebook seemed frozen | Fixed in v3.3 |
-| transformers 5 hub kernels | Model failed to load on Windows | Fixed in v3.5 |
-| Verdict depends on the centre crop | A 941×1672 image scored 0.13 to 0.72 depending on the crop | Mitigated in v3.5 (multi-crop with an agreement check) |
-| **Training images are only ~200 px** | Real photos up-scaled to 1024 px are flagged 65% of the time. In the supplementary test, all 15 false positives were large photos downscaled 2.5–5× | **Open (main limitation)** |
-| **No modern generators in training** | Supplementary test: recall 42%, ROC-AUC 0.654 on FLUX, DALL·E 3, Midjourney, SD3; FLUX at chance level | **Open** (outside the v3 domain) |
-| FPR above target on unseen real sources | 9.1% on the ArtiFact test (2.0% on the final test, whose real sources were all seen), 15.0% on full-size Unsplash photos, against a 5% target | Open |
-| GLIDE and SD 1.5 recall | 45% and 65% on the final test, although well ranked (ROC-AUC 0.95 / 0.92) | Open (a lower threshold or Platt calibration would help) |
-| Probabilities only roughly calibrated | Test ECE 0.21; temperature-only scaling cannot correct the bias | Open (Platt scaling planned) |
-| Inpainting is hard | LaMa 71% and MAT 75% recall | Open (partial edits are a different task) |
+| **Training images are ~200 px** | Real photos up-scaled to 1024 px are flagged 65% of the time; on full-size photos the false-positive rate was 15% | High-resolution training data; multi-scale training |
+| **No current generators in training** | Supplementary test: 42% recall on FLUX, DALL·E 3, Midjourney, SD3 | Modern training data |
+| GLIDE and SD 1.5 recall | 45% and 65% on the final test, although well ranked (ROC-AUC 0.95 / 0.92) | Platt calibration or a re-tuned threshold |
+| Under-confident probabilities | ECE 0.211 (ArtiFact test), 0.194 (final test) | Platt scaling (scale and bias) |
+| Inpainting (partial edits) | LaMa 71%, MAT 75% recall | A separate localisation task |
 
 ## Future work
 
-The planned first step, an external test on new images, was done on
-4 Dec 2026 (see above). What remains, in order of expected impact:
+The next stage would follow the same loop as the journey so far:
 
 1. **Add high-resolution, modern training data**, for example OpenFake,
    Community Forensics, GenImage or Synthbuster, plus high-resolution real
-   photos. Then fine-tune again from the v3 checkpoint, keeping the
+   photos. Fine-tune again from the v3 checkpoint, keeping the
    held-out-generator protocol.
-2. **Platt calibration** (scale and bias) instead of temperature only, to
-   fix the systematic lean that temperature scaling cannot correct.
-3. **Train with multi-scale crops**, so training matches the multi-crop
+2. **Platt calibration** (scale and bias) instead of temperature only.
+3. **Train with multi-scale crops**, so training matches multi-crop
    inference.
-4. **Revisit the NPR pixel branch** (already implemented, off by default)
-   once high-resolution data is available, keeping it only if it helps on the
-   external test set.
-5. **A larger, harder external test.** Extend the internet test with phone and
-   social-media photos, photo-like AI images only (to remove the content
-   difference between classes), GPT-Image and Gemini outputs, and the same
-   processing for both classes. 100 images per class leave wide error bars.
+4. **Revisit the NPR pixel branch** (implemented, off by default) once
+   high-resolution data is available, keeping it only if it helps.
+5. **A larger external test**, adding phone and social-media photos and
+   photo-like images from current generators, with more images per class
+   for tighter error bars.

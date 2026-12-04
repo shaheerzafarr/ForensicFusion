@@ -25,7 +25,7 @@ The four-expert fusion network described in [`../README.md`](../README.md):
 The validation split was random, so **every generator in validation was also
 in training**, and duplicates were not removed. The score shows how well the
 model recognises *known* generators. It does not show how well it detects new
-ones. See [`../RETROSPECTIVE.md`](../RETROSPECTIVE.md).
+ones. See the [stage report](../RETROSPECTIVE.md).
 
 The model was trained on all 33 ArtiFact sources. Its score on any ArtiFact
 data, including v3's test split, is therefore optimistic. It can only be

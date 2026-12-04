@@ -1,6 +1,18 @@
 # v3 changelog
 
+Stage 3 of [the journey](../JOURNEY.md). The commit-by-commit record; for
+what this stage taught us, see the [stage report](RETROSPECTIVE.md).
+
 All v3 work is on the `univfd-finetuning` branch.
+
+## Documentation: the development journey (4 Dec 2026)
+
+Model and code did not change.
+
+| Change | Why |
+|---|---|
+| New [`versions/JOURNEY.md`](../JOURNEY.md): the project told as three stages plus a final evaluation, each with its question, what was built, what was measured, what was learned and the decision it led to; with tables of how the measurement improved and how each problem was solved | Presents the work as one connected problem-solving process for the FYP report |
+| Each version's `RETROSPECTIVE.md` rewritten as a **stage report** in the same template (goal, what we built, what we learned, decision, what carried forward); each README gained an "In the journey" summary; changelogs and the decision log link to the journey | The three versions read as consecutive stages, with the lessons of each feeding the next |
 
 ## v3.6: Final evaluation on internet images; v3 declared final (4 Dec 2026)
 

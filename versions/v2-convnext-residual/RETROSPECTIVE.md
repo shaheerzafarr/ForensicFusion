@@ -1,76 +1,73 @@
-# v2 retrospective
+# Stage 2 report · v2 clean rebuild
 
-## Summary
+Part of [the ForensicFusion journey](../JOURNEY.md). Previous stage:
+[v1](../v1-multi-expert-fusion/RETROSPECTIVE.md) · Next stage:
+[v3](../v3-univfd-finetune/RETROSPECTIVE.md).
 
-v2 fixed v1's data hygiene and code quality: balanced, de-duplicated, exactly
-split and tested. However, it kept the evaluation design that hid v1's real
-weakness. A good v2 score would still only show that the model recognises the
-generators it was trained on. Before investing GPU time in long runs, the team
-changed the approach. No v2 training results were committed.
+## Goal of this stage
 
-## What worked (kept in v3)
+Answer the lessons of Stage 1: get **numbers we can trust** and **runs short
+enough to iterate on**, with a simpler model and clean data.
 
-- **A manifest as the single source of truth**, rebuilt only on purpose
-  (`--force`) and validated on every load.
-- **De-duplication before splitting.** v3 extends it to near-duplicates.
-- **Balancing across generators.** v3 does this with loss weights per class
-  and per source, instead of discarding data.
-- **Threshold chosen on validation; test touched once.**
-- **JPEG and blur augmentation** that is actually implemented.
-- **Modules, a CLI and unit tests** instead of one script.
+## What we built
 
-## Problems found
+| Stage 1 lesson | Stage 2 answer |
+|---|---|
+| Duplicates could cross splits | Byte-hash (BLAKE2b) de-duplication of a 1.2× candidate pool before splitting; hashes seen with both labels dropped |
+| Imbalanced classes and sources | Exactly 50/50 real and AI (200k / 57k / 29k), equal quotas per generator |
+| Splits not reproducible or checked | Exact integer allocation per source from a seed; a manifest validated on every load |
+| JPEG robustness configured but not trained | JPEG (quality 60–100) and blur augmentation implemented |
+| Test set not protected | `evaluate.py` runs once on the untouched test split; threshold chosen on validation |
+| Four experts too slow | One backbone (ConvNeXt-Tiny) plus a fixed bank of 3 high-pass filters, inside one network |
+| One 3,469-line script | A package (`config`, `data`, `model`, `engine`, `metrics`), CLI scripts and 6 unit tests |
 
-### 1. Unseen generators still could not be measured (main problem)
+## What we learned
 
-The manifest validator **rejects** any split where an AI generator is
-missing from train, validation or test:
+Before committing GPU time to long runs, we reviewed whether a v2 result
+would answer the project's question. Two findings said it would not:
 
-```python
-if missing_coverage:
-    raise ValueError(f"Fake generators missing from one or more splits: {missing_coverage}")
-```
+1. **Unseen generators were still not measurable.** The manifest validator
+   *requires* every generator to appear in train, validation and test:
 
-So by design, the test set contained no generator the model had not trained
-on. The project's real question, whether the detector catches images from a
-new tool, still could not be answered.
+   ```python
+   if missing_coverage:
+       raise ValueError(f"Fake generators missing from one or more splits: {missing_coverage}")
+   ```
 
-### 2. The source head still rewarded memorising generators
+   A good v2 score would again show only that the model recognises
+   generators it has trained on.
+2. **The starting features work against generalisation.** Published work
+   (Ojha et al., *Towards Universal Fake Image Detectors*, CVPR 2023) shows
+   that detectors trained end to end on ImageNet backbones learn their
+   training generators' fingerprints and drop sharply on new ones, while a
+   linear head on frozen **CLIP ViT-L/14** features generalises much better.
+   v2 would have had to learn generalisable features from 200k images alone.
 
-The auxiliary source classifier (weight 0.10) remained. It pushes the shared
-features to separate the known generators from one another, the same concern
-as in v1.
+Smaller points also remained: the auxiliary source head (weight 0.10) still
+rewarded memorising generators, byte hashing misses re-encoded copies, and
+there was no calibration or single-image prediction tool.
 
-### 3. ImageNet features are a weak starting point for this task
+No v2 training results were committed: the pivot happened before long runs.
 
-The published evidence (Ojha et al., CVPR 2023) is that real-vs-fake
-classifiers trained end to end on top of ImageNet backbones learn their
-training generators' fingerprints and drop sharply on unseen generators. A
-frozen CLIP ViT-L/14 feature space with a linear head generalises much better.
-v2 would have had to learn generalisable features from 200k images on its own.
+## Decision
 
-### 4. Only exact duplicates were caught
+Change direction rather than train v2:
 
-A byte hash misses re-encoded, resized or slightly cropped copies of the same
-picture. Those can still leak across splits.
+1. **Evaluation first.** Hold whole generators out of training, and report
+   seen and unseen generators separately.
+2. **Start from a detector built to generalise.** Fine-tune **UnivFD** (CLIP
+   ViT-L/14 + linear head), a published detector with official weights.
 
-### 5. No calibration or inference path
+→ [Stage 3](../v3-univfd-finetune/RETROSPECTIVE.md), decisions
+[D-04 to D-07](../DECISIONS.md)
 
-The F1 threshold was the only post-processing step: probabilities were not
-calibrated, and there was no command to classify one image with a versioned
-output. That is needed for an FYP demo and for honest reporting.
+## What carried forward
 
-## Why the project moved to v3
-
-Two conclusions came together:
-
-1. **Evaluation first.** The split must hold whole generators out of
-   training (validation-only and test-only generators), and results must be
-   reported separately for seen and unseen generators.
-2. **Start from a detector built for generalisation.** Rather than training
-   another backbone from ImageNet features, fine-tune **UnivFD** (CLIP
-   ViT-L/14 + linear head). It is a published, open baseline with official
-   weights that was designed to generalise to unseen generators.
-
-v3 kept v2's engineering lessons (manifest, de-duplication, balancing,
-test-once, packages and tests) and rebuilt the rest around these two points.
+| From v2 | Became, in v3 |
+|---|---|
+| Manifest as the single source of truth, validated on load | v3's manifest, plus a leakage check |
+| De-duplication before splitting | Extended to near-duplicates (perceptual hash) |
+| Balancing across generators | Loss weights per class and source, keeping all data |
+| Threshold on validation, test used once | Calibrated threshold for a 5% false-positive target |
+| JPEG and blur augmentation | Kept, plus a robustness test suite |
+| Package, CLI and unit tests | The `ai_image_detector` package with 24 tests |

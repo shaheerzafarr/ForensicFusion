@@ -142,7 +142,7 @@ epoch 3 was kept.
   pro_gan real half.
 - **Large images are the biggest risk.** Up-scaling test images to a
   1024 px shorter side makes both models flag 65% of real photos. All
-  training data is about 200 px. See the [retrospective](RETROSPECTIVE.md).
+  training data is about 200 px. See the [stage report](RETROSPECTIVE.md).
 
 # Final test: 200 ArtiFact-style images from the internet
 
@@ -272,4 +272,4 @@ training data.
 The model was not trained on these generators or on images of this size, and
 it does not detect them reliably. Most of its verdicts on them are labelled
 `low` confidence. Covering them requires new training data (see the
-[retrospective](RETROSPECTIVE.md#future-work)).
+[stage report](RETROSPECTIVE.md#future-work)).

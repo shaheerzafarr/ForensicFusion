@@ -1,5 +1,8 @@
 # v2 changelog
 
+Stage 2 of [the journey](../JOURNEY.md). The commit-by-commit record; for
+what this stage taught us, see the [stage report](RETROSPECTIVE.md).
+
 ## v2.0: Clean rebuild (17 Sep 2026)
 
 | Commit | Author | Change |

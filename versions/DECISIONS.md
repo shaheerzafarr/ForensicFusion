@@ -1,7 +1,9 @@
 # Decision log
 
 Each entry records one significant decision: the context, the choice, and
-its consequences. Entries are never deleted. When a decision is reversed, a
+its consequences. Read together, the entries are the reasoning behind
+[the journey](JOURNEY.md): each stage's findings are the context for the next
+stage's decisions. Entries are never deleted. When a decision is reversed, a
 new entry supersedes the old one.
 
 | # | Decision | Version | Status |
@@ -16,6 +18,8 @@ new entry supersedes the old one.
 | [D-08](#d-08-calibrate-and-pick-the-threshold-for-a-false-positive-target) | Calibrate; threshold at a 5% false-positive target | v3.0 | Accepted |
 | [D-09](#d-09-every-run-must-finish-with-a-saved-model) | Every cloud run must end with a saved model | v3.2 | Accepted |
 | [D-10](#d-10-multi-crop-inference-for-large-images) | Multi-crop inference for large images | v3.5 | Accepted |
+| [D-11](#d-11-close-v3-with-a-test-on-new-images-from-its-own-domain) | Close v3 with a test on new images from its own domain | v3.6 | Accepted |
+| [D-12](#d-12-serve-v3-in-the-ztdpp-ai-service-single-crop-by-default) | Serve v3 in the ZTDPP AI-Service, single-crop by default | v3 → ZTDPP | Accepted |
 
 ---
 
@@ -138,7 +142,7 @@ new entry supersedes the old one.
   disagree.
 - **Consequences:** stable results, and uncertainty is reported honestly. It
   does not fix the underlying gap: the model was trained only on ~200 px
-  images (see the v3 retrospective).
+  images (see the [v3 stage report](v3-univfd-finetune/RETROSPECTIVE.md)).
 
 ### D-11 Close v3 with a test on new images from its own domain
 
@@ -162,3 +166,37 @@ new entry supersedes the old one.
   positives, confirming the ArtiFact result on new images. The documented
   scope of v3 is its training domain. Outside it (current generators,
   full-size images) accuracy is 63.5%, which is future work.
+
+### D-12 Serve v3 in the ZTDPP AI-Service, single-crop by default
+
+- **Context:** ZTDPP's AI-Service (in the `ZTDPP-Backend` repository) still
+  served the v2 ConvNeXt checkpoint. v3 is a different architecture (CLIP
+  ViT-L/14 + linear head) whose checkpoint stores only the fine-tuned layers,
+  so it cannot be loaded by the v2 code. The platform also needed the SRS
+  Grad-CAM heatmap, which v3 did not produce. Measured on CPU, v3 takes about
+  1 s per image single-crop, 2.3 s with Grad-CAM and about 9.5 s multi-crop.
+- **Decision:**
+  - The service detects the checkpoint format (`ai_image_detector/v1` = v3,
+    otherwise v2) so v2 stays available for rollback by changing
+    `MODEL_PATH` only.
+  - It rebuilds the network exactly like `predict.py`: pretrained CLIP plus
+    the stored layers, strict loading (any missing or unexpected tensor
+    stops start-up), the validation temperature (4.84) and threshold
+    (0.483). Outputs match ForensicFusion's own predictor to 4 decimals.
+  - Single-crop is the default because ZTDPP runs on CPU and verification
+    has a latency budget; multi-crop (D-10) is one setting away
+    (`MODEL_MULTI_CROP=true`) for GPU deployments.
+  - Grad-CAM is computed on the last ViT block (16×16 patch grid) and returned
+    only on request, as numbers plus the image region analysed. No pixels
+    are stored.
+  - The model is one signal among several: ZTDPP combines it with signed
+    provenance, the ledger and external C2PA credentials, and never gives a
+    positive verdict from the model score alone.
+- **Consequences:** the platform runs v3 with calibrated probabilities and
+  explanations. Single-crop inherits the limitation D-10 addressed: on large
+  images the verdict depends on the centre crop. The domain boundary from
+  D-11 (modern generators at full resolution, 63.5%) applies in production
+  too, which is why ZTDPP treats the model as supporting evidence. Example:
+  an OpenAI image (941×1672) scored 0.519, just above the 0.483 threshold;
+  its valid C2PA credential independently declared it AI-generated.
+

@@ -11,7 +11,7 @@ has **never seen in training**.
 | **Released model** | `univfd-stage2-20261203-fa94fc89` ([model card](versions/v3-univfd-finetune/models/MODEL_CARD.md)) |
 | **Result** | ArtiFact test ROC-AUC **0.949**; on 11 generators unseen in training **0.946** (official UnivFD: 0.819) |
 | **Final test** | 200 new ArtiFact-style images from the internet: accuracy **88.5%**, ROC-AUC **0.972**, false positives **2%** ([results](versions/v3-univfd-finetune/RESULTS.md#final-test-200-artifact-style-images-from-the-internet)) |
-| **History** | [`versions/`](versions/): every version's code, models, decisions and lessons |
+| **The journey** | [**JOURNEY.md**](versions/JOURNEY.md): how the detector was developed in three stages, each answering the lessons of the last |
 
 ## Quick start
 
@@ -36,24 +36,29 @@ Training, evaluation and the Colab and Kaggle notebooks are described in the
 ForensicFusion/
 ├── README.md                          this page
 └── versions/
-    ├── README.md                      timeline, comparison, folder conventions
+    ├── README.md                      stages, comparison, folder conventions
+    ├── JOURNEY.md                     the development story, stage by stage
     ├── DECISIONS.md                   decision log (D-01 … D-11)
-    ├── v1-multi-expert-fusion/        archived: code, model, changelog, retrospective
-    ├── v2-convnext-residual/          archived: code, changelog, retrospective
-    └── v3-univfd-finetune/            final
+    ├── v1-multi-expert-fusion/        stage 1: code, model, changelog, stage report
+    ├── v2-convnext-residual/          stage 2: code, changelog, stage report
+    └── v3-univfd-finetune/            stage 3, final
         ├── code/ai_image_detector/    source, configs, notebooks, tests
         ├── models/                    released model + model card
         ├── runs/                      training run, evaluation report, final test
-        └── *.md                       README, changelog, results, retrospective
+        └── *.md                       README, changelog, results, stage report
 ```
 
 ## How the project evolved
 
-| Version | Approach | What it taught us |
-|---|---|---|
-| [v1](versions/v1-multi-expert-fusion/) · Aug–Sep 2026 | Four-expert fusion (DINOv2, ConvNeXt V2, high-pass, FFT) on all 2.5M ArtiFact images | Validation ROC-AUC 0.979 was inflated: every generator was also in training, with no duplicate control. It was too slow to iterate |
-| [v2](versions/v2-convnext-residual/) · Sep 2026 | ConvNeXt-Tiny + fixed residual filters; balanced, de-duplicated, exact splits | Clean data and code, but the design still could not measure performance on unseen generators |
-| [v3](versions/v3-univfd-finetune/) · Dec 2026 | Fine-tuned UnivFD; held-out generators, calibration, robustness tests | Generalises to unseen generators (0.946); confirmed on 200 new internet images (accuracy 88.5%, ROC-AUC 0.972). Scope: its training domain, not current generators such as FLUX |
+The detector was developed in three stages. Each one measured its result,
+learned from it, and chose the next step. The full story is in
+[JOURNEY.md](versions/JOURNEY.md).
+
+| Stage | Approach | What we learned | What it led to |
+|---|---|---|---|
+| [1 · v1](versions/v1-multi-expert-fusion/) · Aug–Sep 2026 | Four-expert fusion (DINOv2, ConvNeXt V2, high-pass, FFT) on all 2.5M ArtiFact images; resumable cloud training | Validation ROC-AUC 0.979, but every generator was also in training, so it measured known generators; runs were too slow to iterate | Rebuild with trustworthy data handling |
+| [2 · v2](versions/v2-convnext-residual/) · Sep 2026 | ConvNeXt-Tiny + fixed residual filters; balanced, de-duplicated, exact splits; tested package | Clean data and code, but unseen generators still could not be measured, and ImageNet features generalise poorly | Evaluate on held-out generators; start from UnivFD |
+| [3 · v3](versions/v3-univfd-finetune/) · Dec 2026 | Fine-tuned UnivFD (CLIP); held-out generators, calibration, robustness tests | ROC-AUC 0.946 on unseen generators; confirmed on 200 new internet images (accuracy 88.5%, ROC-AUC 0.972) | **Final version**; next: modern, high-resolution data |
 
 ## Data
 

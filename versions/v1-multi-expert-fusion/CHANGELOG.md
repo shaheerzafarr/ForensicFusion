@@ -1,5 +1,8 @@
 # v1 changelog
 
+Stage 1 of [the journey](../JOURNEY.md). The commit-by-commit record; for
+what this stage taught us, see the [stage report](RETROSPECTIVE.md).
+
 Reconstructed from the Git history. Sub-versions group commits that served
 one goal. Commit hashes link the text to `git show <hash>`.
 
