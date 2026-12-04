@@ -1,6 +1,23 @@
-# v3 results
+# v3 results (final)
 
-Model `univfd-stage2-20261203-fa94fc89`. Source:
+Model `univfd-stage2-20261203-fa94fc89`. No threshold or model setting was
+tuned on any test set.
+
+| Test set | What it measures | Images | Accuracy | ROC-AUC | Recall | FPR |
+|---|---|---|---|---|---|---|
+| [ArtiFact held-out test](#artifact-held-out-test) | The held-out split of the training dataset: 11 generators and 2 real sources never seen in training | 20,003 | 86.6% | 0.949 | 85.9% | 9.1% |
+| [**Final test: ArtiFact-style internet images**](#final-test-200-artifact-style-images-from-the-internet) | **200 new images downloaded from the internet**, of the same kind as the training data (same sources and generator era, 200×200 JPEG), none in the training manifest | 200 | **88.5%** | **0.972** | **79.0%** | **2.0%** |
+| [Supplementary: modern generators](#supplementary-modern-generators-outside-the-training-domain) | FLUX, DALL·E 3, Midjourney, SD3 and full-size Unsplash photos: outside the training domain | 200 | 63.5% | 0.654 | 42.0% | 15.0% |
+
+**Bottom line:** on images of the kind it was trained for, including
+generators it never saw (GLIDE, VQ-Diffusion), v3 is accurate and reliable:
+88.5% accuracy with 2% false positives on fresh internet images, in line
+with the 0.949 ROC-AUC of the ArtiFact test. It does not extend to current
+generators at full resolution, which were outside its training domain.
+
+# ArtiFact held-out test
+
+Source:
 [`runs/2026-12-03_colab-t4/evaluation/report.md`](runs/2026-12-03_colab-t4/evaluation/report.md), from the Colab run of 3 Dec 2026.
 
 ## Test set
@@ -114,7 +131,7 @@ show ROC-AUC / recall / FPR.
 Epochs 4 and 5 did not beat epoch 3 by the required margin (0.001), so
 epoch 3 was kept.
 
-## Reading these numbers
+## Reading the ArtiFact numbers
 
 - **Generalisation holds:** ROC-AUC on unseen generators (0.946) is almost
   the same as overall (0.949).
@@ -126,3 +143,133 @@ epoch 3 was kept.
 - **Large images are the biggest risk.** Up-scaling test images to a
   1024 px shorter side makes both models flag 65% of real photos. All
   training data is about 200 px. See the [retrospective](RETROSPECTIVE.md).
+
+# Final test: 200 ArtiFact-style images from the internet
+
+Run [`runs/2026-12-04_artifact-style-test/`](runs/2026-12-04_artifact-style-test/),
+4 Dec 2026. Full report:
+[`evaluation/report.md`](runs/2026-12-04_artifact-style-test/evaluation/report.md).
+
+## Test set
+
+New images from the same real-photo collections and the same generators (or
+generators of the same era) as ArtiFact, downloaded from public Hugging Face
+datasets and prepared like ArtiFact images: centre square crop, 200×200,
+JPEG quality 95, identically for both classes.
+
+| Class | Source / generator | n | Generator in v3 training? |
+|---|---|---|---|
+| Real | COCO 20, ImageNet 20, FFHQ 20, CelebA-HQ 15, AFHQ 15, LSUN 10 | 100 | (all ArtiFact real sources) |
+| AI | Stable Diffusion 1.5 | 20 | yes (ArtiFact's stable_diffusion) |
+| AI | StyleGAN2 (thispersondoesnotexist.com) | 20 | yes |
+| AI | BigGAN | 20 | yes |
+| AI | GLIDE | 20 | **no**: ArtiFact test-only generator |
+| AI | VQ-Diffusion | 20 | **no**: ArtiFact test-only generator |
+
+**No leakage:** every image was compared (64-bit dHash, Hamming distance ≤ 3,
+the same rule used to split ArtiFact) with all 166,301 images in the v3 data
+manifest. 5 near-duplicates were rejected and replaced. The images come from
+the same *collections* as training, but none is a training image.
+
+## Summary
+
+95% confidence intervals (stratified bootstrap, 2,000 resamples) in brackets.
+At 200 px, multi-crop and single-crop inference are identical (one view).
+
+| Model | Accuracy | ROC-AUC | AP | Precision | Recall | F1 | FPR |
+|---|---|---|---|---|---|---|---|
+| Official UnivFD | 62.5% [58.0–67.0] | 0.793 [0.730–0.850] | 0.813 | 96.3% | 26.0% [18–35] | 40.9% | 1.0% [0–3] |
+| **v3 fine-tuned** | **88.5% [84.0–92.5]** | **0.972 [0.950–0.988]** | **0.976** | **97.5%** | **79.0% [71–87]** | **87.3%** | **2.0% [0–5]** |
+
+| Confusion matrix (v3) | Predicted real | Predicted AI |
+|---|---|---|
+| **Real** (100) | 98 | 2 |
+| **AI** (100) | 21 | 79 |
+
+Fine-tuning raised accuracy by 26 points and recall from 26% to 79%, at a
+similar false-positive rate (2% vs 1%). With a threshold chosen on this set
+(for reference only), balanced accuracy would reach 92.5%; at a 5%
+false-positive rate the model catches 87% of AI images.
+
+![ROC curves](runs/2026-12-04_artifact-style-test/evaluation/figures/roc_curve.png)
+
+## Per generator and per source
+
+Recall at the calibrated threshold / ROC-AUC of that generator against all 100
+real images.
+
+| Generator | In training? | v3 fine-tuned | Official UnivFD |
+|---|---|---|---|
+| BigGAN | yes | **100% / 0.999** | 55% / 0.916 |
+| VQ-Diffusion | **no** | **95% / 0.998** | 35% / 0.910 |
+| StyleGAN2 | yes | **90% / 0.994** | 5% / 0.756 |
+| Stable Diffusion 1.5 | yes | **65% / 0.924** | 15% / 0.565 |
+| GLIDE | **no** | **45% / 0.946** | 20% / 0.817 |
+| *All seen generators* | yes | 85.0% / 0.972 | 25.0% / 0.746 |
+| *All unseen generators* | **no** | 70.0% / 0.971 | 27.5% / 0.863 |
+| Real images kept as real | | **98%** | 99% |
+
+The two false positives are one COCO and one ImageNet photo, both just above
+the threshold (0.525 and 0.531). Mean AI probability on real images by
+source: AFHQ 0.13, CelebA-HQ 0.20, LSUN 0.25, COCO 0.26, FFHQ 0.26,
+ImageNet 0.27.
+
+![Share correct per group](runs/2026-12-04_artifact-style-test/evaluation/figures/per_group_correct.png)
+
+## Calibration and confidence
+
+| Model | ECE | Brier | NLL | "high" confidence | "medium" | "low" |
+|---|---|---|---|---|---|---|
+| v3 fine-tuned | 0.194 | 0.105 | 0.363 | 20 images, **100%** correct | 106, **97.2%** correct | 74, 73.0% correct |
+| Official UnivFD | 0.357 | 0.336 | 1.664 | 165, 64.8% correct | 18, 44.4% | 17, 58.8% |
+
+![AI probability by class](runs/2026-12-04_artifact-style-test/evaluation/figures/probability_histogram.png)
+
+## Reading the final-test numbers
+
+- **The ArtiFact result holds on new images.** ROC-AUC 0.972 on fresh
+  internet images, against 0.949 on the ArtiFact test split; false positives
+  fell to 2% (9.1% on ArtiFact, where two real sources were unseen).
+- **It generalises to unseen generators of the same era.** ROC-AUC on GLIDE
+  and VQ-Diffusion together is 0.971, the same as on seen generators (0.972).
+  Recall is lower on unseen generators (70% vs 85%), mainly because of GLIDE.
+- **Misses are concentrated in two generators.** 18 of the 21 missed AI
+  images are GLIDE (11) or Stable Diffusion 1.5 (7). Both still rank well
+  (ROC-AUC 0.946 and 0.924), so their scores sit just under the threshold
+  rather than among the real photos.
+- **Confidence labels are trustworthy here.** All 20 `high` verdicts and
+  97.2% of `medium` verdicts were correct; errors are concentrated in `low`.
+  The probabilities are under-confident (real images average 0.23, AI
+  images 0.67, ECE 0.194) and lean slightly towards "real" (mean 0.45 on a
+  50/50 set). So the verdicts are right more often than the probabilities
+  suggest, and the threshold is conservative: it protects real photos at
+  some cost in recall.
+- **Fine-tuning was essential.** Official UnivFD reached 62.5% accuracy and
+  caught only 1 of 20 StyleGAN2 faces.
+
+## Limits of this test
+
+- **Small:** 100 images per class. Per-generator results (20 images each)
+  are indicative only.
+- **Same collections as training:** the real images come from the same
+  datasets as ArtiFact's real images (but are different images), so this
+  measures performance on the training *domain*, not on everyday photos.
+- **Preparation assumed:** ArtiFact's JPEG quality is not documented; this
+  set uses quality 95 for both classes.
+
+# Supplementary: modern generators outside the training domain
+
+Run [`runs/2026-12-04_modern-generators-test/`](runs/2026-12-04_modern-generators-test/):
+100 full-size Unsplash photos and 25 images each from FLUX, DALL·E 3,
+Midjourney and Stable Diffusion 3 (1024×1024), none of which resemble the
+training data.
+
+| Model | Accuracy | ROC-AUC | Recall | FPR |
+|---|---|---|---|---|
+| Official UnivFD | 51.5% | 0.640 | 3.0% | 0.0% |
+| v3 fine-tuned | 63.5% [57.5–69.5] | 0.654 | 42.0% (FLUX 24%, Midjourney 40%, DALL·E 3 44%, SD3 60%) | 15.0% |
+
+The model was not trained on these generators or on images of this size, and
+it does not detect them reliably. Most of its verdicts on them are labelled
+`low` confidence. Covering them requires new training data (see the
+[retrospective](RETROSPECTIVE.md#future-work)).

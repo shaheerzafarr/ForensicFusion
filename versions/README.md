@@ -8,7 +8,7 @@ wrong and why the project moved on.
 |---|---|---|---|---|
 | [v1](v1-multi-expert-fusion/) | **Multi-expert fusion** | 16 Aug – 14 Sep 2026 | DINOv2 + ConvNeXt V2 + high-pass CNN + FFT CNN, fused by a transformer | Archived |
 | [v2](v2-convnext-residual/) | **ConvNeXt + residual filters** | 17 Sep 2026 | ConvNeXt-Tiny + fixed high-pass residual bank | Archived |
-| [v3](v3-univfd-finetune/) | **UnivFD fine-tuning** | 2 Dec 2026 – present | CLIP ViT-L/14 + linear head (UnivFD), last 2 blocks fine-tuned | **Current** |
+| [v3](v3-univfd-finetune/) | **UnivFD fine-tuning** | 2 – 4 Dec 2026 | CLIP ViT-L/14 + linear head (UnivFD), last 2 blocks fine-tuned | **Final** |
 
 ## How the project evolved
 
@@ -35,6 +35,7 @@ which is detecting images from generators the model never trained on.
 | Class balance | None (39% real / 61% AI) | Exact 50/50 | Loss weights per class and per source |
 | Calibrated probabilities | No | No (F1 threshold only) | Yes (temperature scaling, threshold at a 5% false-positive target) |
 | Best recorded score | Validation ROC-AUC **0.979** (seen generators, possible leakage) | Not recorded in the repository | Test ROC-AUC **0.949**, unseen generators **0.946** |
+| Final test on new internet images | Not done | Not done | 200 ArtiFact-style images: accuracy **88.5%**, ROC-AUC **0.972**, FPR 2% |
 
 ## Read next
 
@@ -67,11 +68,13 @@ versions/
 ├── v2-convnext-residual/
 │   ├── README.md · CHANGELOG.md · RETROSPECTIVE.md
 │   └── code/                          the v2 package (moved here with git mv)
-└── v3-univfd-finetune/                ← current version
+└── v3-univfd-finetune/                ← final version
     ├── README.md · CHANGELOG.md · RESULTS.md · RETROSPECTIVE.md
     ├── code/ai_image_detector/        the package; run every command from code/
     ├── models/                        univfd_finetuned.pt (99 MB, local) + MODEL_CARD.md
     ├── runs/2026-12-03_colab-t4/      logs, frozen data split, evaluation report
+    ├── runs/2026-12-04_artifact-style-test/   final test on 200 internet images
+    ├── runs/2026-12-04_modern-generators-test/ supplementary: current generators
     └── examples/                      images tried by hand, with recorded results
 ```
 

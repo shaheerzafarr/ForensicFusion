@@ -55,6 +55,7 @@ ai_image_detector/
 │   └── losses.py                weighted BCE (class / class+source balancing)
 ├── evaluation/
 │   ├── evaluate.py              per-generator, unseen vs seen, robustness, report.md/json
+│   ├── evaluate_folder.py       any labelled image folder (manifest CSV), bootstrap CIs, figures
 │   └── metrics.py               metrics, threshold selection, temperature scaling
 ├── inference/predict.py         JSON prediction for image paths
 ├── scripts/
@@ -62,7 +63,8 @@ ai_image_detector/
 │   ├── prepare_dataset.py       collect → verify → dedup → leakage-safe split → manifest
 │   ├── dataset_stats.py         statistics + leakage checks
 │   ├── extract_artifact_subset.py  per-source subset of an ArtiFact zip/folder onto local disk
-│   └── export_artifact_subset.py   pack an ArtiFact subset into one zip (run on Kaggle)
+│   ├── export_artifact_subset.py   pack an ArtiFact subset into one zip (run on Kaggle)
+│   └── download_internet_testset.py  100 Unsplash photos + 100 FLUX/DALL·E 3/Midjourney/SD3 images
 ├── utils/                       dataset_utils, preprocessing, checkpoint_utils, common
 ├── checkpoints/                 univfd_fc_weights.pth (official, 4 KB)
 ├── notebooks/                   Colab and Kaggle training, Kaggle data export
@@ -192,6 +194,36 @@ comparable. ROC-AUC is threshold-free either way.
 in the summary, and at the per-generator table for test-only generators. A gain
 only on seen generators means memorisation, not generalisation.
 
+### External test on a labelled folder
+
+`download_internet_testset` builds a labelled test set from public datasets.
+The default preset, `artifact-style`, takes new images from ArtiFact's real
+sources (COCO, ImageNet, FFHQ, CelebA-HQ, AFHQ, LSUN) and generators (SD 1.5,
+StyleGAN2, BigGAN, plus the held-out GLIDE and VQ-Diffusion), prepares them as
+200×200 JPEG like ArtiFact, and drops any near-duplicate of an image in the
+training manifest. `--preset modern` instead downloads FLUX, DALL·E 3,
+Midjourney and SD3 images and full-size Unsplash photos.
+
+`evaluate_folder` scores the set through the same `Predictor` as the
+command-line tool, in both multi-crop and single-crop mode:
+
+```bash
+python -m ai_image_detector.scripts.download_internet_testset --out ../runs/2026-12-04_artifact-style-test
+python -m ai_image_detector.evaluation.evaluate_folder \
+    --manifest ../runs/2026-12-04_artifact-style-test/manifest.csv \
+    --models model=../models/univfd_finetuned.pt official \
+    --output-dir ../runs/2026-12-04_artifact-style-test/evaluation
+```
+
+The manifest needs `path` (relative to the CSV) and `label` (0 real, 1 AI);
+`generator`, `source` and `seen_in_training` (yes/no) are optional. Thresholds
+are never fitted on this data. The report gives overall, per-generator,
+seen-vs-unseen, calibration and confidence-level metrics with 95% bootstrap
+intervals, and writes `predictions.csv`, `report.md`, `report.json` and
+`figures/`. Add `--from-predictions` to re-draw the report without scoring
+again. The final v3 result is in
+[`../../runs/2026-12-04_artifact-style-test/`](../../runs/2026-12-04_artifact-style-test/).
+
 ## 7. Inference
 
 ```bash
@@ -313,6 +345,10 @@ from Kaggle:
 
 ## 11. Limitations
 
+- **The model's domain is its training data.** On new ArtiFact-style images
+  it reached 88.5% accuracy (ROC-AUC 0.972). On current generators at full
+  size (FLUX, DALL·E 3, Midjourney, SD3 vs Unsplash photos) it reached only
+  63.5% (ROC-AUC 0.654); FLUX was at chance level.
 - No detector reliably flags every generator. New generators, heavy editing,
   inpainting of small regions, screenshots and strong re-compression all reduce
   accuracy. The robustness table shows where.

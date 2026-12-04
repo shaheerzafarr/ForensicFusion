@@ -7,9 +7,10 @@ has **never seen in training**.
 
 | | |
 |---|---|
-| **Current version** | [**v3: UnivFD fine-tuned**](versions/v3-univfd-finetune/) (CLIP ViT-L/14) |
+| **Final version** | [**v3: UnivFD fine-tuned**](versions/v3-univfd-finetune/) (CLIP ViT-L/14) |
 | **Released model** | `univfd-stage2-20261203-fa94fc89` ([model card](versions/v3-univfd-finetune/models/MODEL_CARD.md)) |
-| **Result** | Test ROC-AUC **0.949**; on 11 generators unseen in training **0.946** (official UnivFD: 0.819) |
+| **Result** | ArtiFact test ROC-AUC **0.949**; on 11 generators unseen in training **0.946** (official UnivFD: 0.819) |
+| **Final test** | 200 new ArtiFact-style images from the internet: accuracy **88.5%**, ROC-AUC **0.972**, false positives **2%** ([results](versions/v3-univfd-finetune/RESULTS.md#final-test-200-artifact-style-images-from-the-internet)) |
 | **History** | [`versions/`](versions/): every version's code, models, decisions and lessons |
 
 ## Quick start
@@ -36,13 +37,13 @@ ForensicFusion/
 ├── README.md                          this page
 └── versions/
     ├── README.md                      timeline, comparison, folder conventions
-    ├── DECISIONS.md                   decision log (D-01 … D-10)
+    ├── DECISIONS.md                   decision log (D-01 … D-11)
     ├── v1-multi-expert-fusion/        archived: code, model, changelog, retrospective
     ├── v2-convnext-residual/          archived: code, changelog, retrospective
-    └── v3-univfd-finetune/            current
+    └── v3-univfd-finetune/            final
         ├── code/ai_image_detector/    source, configs, notebooks, tests
         ├── models/                    released model + model card
-        ├── runs/                      training run records and evaluation report
+        ├── runs/                      training run, evaluation report, final test
         └── *.md                       README, changelog, results, retrospective
 ```
 
@@ -52,7 +53,7 @@ ForensicFusion/
 |---|---|---|
 | [v1](versions/v1-multi-expert-fusion/) · Aug–Sep 2026 | Four-expert fusion (DINOv2, ConvNeXt V2, high-pass, FFT) on all 2.5M ArtiFact images | Validation ROC-AUC 0.979 was inflated: every generator was also in training, with no duplicate control. It was too slow to iterate |
 | [v2](versions/v2-convnext-residual/) · Sep 2026 | ConvNeXt-Tiny + fixed residual filters; balanced, de-duplicated, exact splits | Clean data and code, but the design still could not measure performance on unseen generators |
-| [v3](versions/v3-univfd-finetune/) · Dec 2026 | Fine-tuned UnivFD; held-out generators, calibration, robustness tests | Generalises to unseen generators. Open issue: large and modern images |
+| [v3](versions/v3-univfd-finetune/) · Dec 2026 | Fine-tuned UnivFD; held-out generators, calibration, robustness tests | Generalises to unseen generators (0.946); confirmed on 200 new internet images (accuracy 88.5%, ROC-AUC 0.972). Scope: its training domain, not current generators such as FLUX |
 
 ## Data
 

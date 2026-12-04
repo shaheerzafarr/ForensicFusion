@@ -139,3 +139,26 @@ new entry supersedes the old one.
 - **Consequences:** stable results, and uncertainty is reported honestly. It
   does not fix the underlying gap: the model was trained only on ~200 px
   images (see the v3 retrospective).
+
+### D-11 Close v3 with a test on new images from its own domain
+
+- **Context:** every earlier score came from the ArtiFact test split. v3
+  was to be declared final, and needed a check on images it had never
+  touched. A first trial with current generators (FLUX, DALL·E 3,
+  Midjourney, SD3) at full size mixed two questions: whether the model works
+  on new images, and whether it works outside its training domain.
+- **Decision:**
+  - The final test uses 200 new internet images **of the kind the model was
+    trained on**: ArtiFact's real sources and generators (plus two held-out
+    generators, GLIDE and VQ-Diffusion), prepared as 200×200 JPEG like
+    ArtiFact.
+  - A dHash check against all 166,301 manifest images guarantees that no
+    test image was used in training.
+  - Nothing is fitted on the test set: the validation-calibrated threshold
+    (0.483) is used, and official UnivFD is scored alongside.
+  - The modern-generator trial is kept as a clearly labelled supplementary
+    result, not the headline.
+- **Consequences:** final test accuracy 88.5%, ROC-AUC 0.972, 2% false
+  positives, confirming the ArtiFact result on new images. The documented
+  scope of v3 is its training domain. Outside it (current generators,
+  full-size images) accuracy is 63.5%, which is future work.

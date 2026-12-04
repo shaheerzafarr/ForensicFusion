@@ -1,0 +1,136 @@
+Loading weights:   0%|          | 0/392 [00:00<?, ?it/s]Loading weights:   4%|4         | 17/392 [00:00<00:02, 168.47it/s]Loading weights:   9%|8         | 34/392 [00:00<00:03, 103.87it/s]Loading weights:  13%|#2        | 50/392 [00:00<00:02, 122.09it/s]Loading weights:  17%|#6        | 65/392 [00:00<00:02, 129.83it/s]Loading weights:  20%|##        | 79/392 [00:00<00:02, 132.74it/s]Loading weights:  24%|##4       | 96/392 [00:00<00:02, 132.88it/s]Loading weights: 100%|##########| 392/392 [00:00<00:00, 499.09it/s]
+[transformers] [1mCLIPVisionModelWithProjection LOAD REPORT[0m from: openai/clip-vit-large-patch14
+Key                                                          | Status     |  | 
+-------------------------------------------------------------+------------+--+-
+text_model.encoder.layers.{0...11}.self_attn.v_proj.weight   | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc2.bias              | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm1.weight        | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc2.weight            | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm1.bias          | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.out_proj.bias   | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc1.weight            | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.q_proj.weight   | UNEXPECTED |  | 
+text_projection.weight                                       | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm2.weight        | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc1.bias              | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.out_proj.weight | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.k_proj.bias     | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm2.bias          | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.v_proj.bias     | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.q_proj.bias     | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.k_proj.weight   | UNEXPECTED |  | 
+text_model.embeddings.token_embedding.weight                 | UNEXPECTED |  | 
+text_model.final_layer_norm.bias                             | UNEXPECTED |  | 
+logit_scale                                                  | UNEXPECTED |  | 
+text_model.embeddings.position_embedding.weight              | UNEXPECTED |  | 
+text_model.final_layer_norm.weight                           | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+2026-12-04 21:10:54,822 WARNING finetuned: 20/200 images (30 s)
+2026-12-04 21:11:28,401 WARNING finetuned: 40/200 images (64 s)
+2026-12-04 21:11:57,372 WARNING finetuned: 60/200 images (93 s)
+2026-12-04 21:12:27,829 WARNING finetuned: 80/200 images (123 s)
+2026-12-04 21:12:59,192 WARNING finetuned: 100/200 images (155 s)
+2026-12-04 21:13:35,007 WARNING finetuned: 120/200 images (191 s)
+2026-12-04 21:14:05,585 WARNING finetuned: 140/200 images (221 s)
+2026-12-04 21:14:35,901 WARNING finetuned: 160/200 images (252 s)
+2026-12-04 21:15:05,117 WARNING finetuned: 180/200 images (281 s)
+2026-12-04 21:15:33,913 WARNING finetuned: 200/200 images (310 s)
+Loading weights:   0%|          | 0/392 [00:00<?, ?it/s]Loading weights:   5%|5         | 21/392 [00:00<00:01, 205.79it/s]Loading weights:  11%|#         | 42/392 [00:00<00:01, 193.90it/s]Loading weights:  16%|#5        | 62/392 [00:00<00:01, 178.37it/s]Loading weights:  20%|##        | 80/392 [00:00<00:01, 159.77it/s]Loading weights:  25%|##4       | 97/392 [00:00<00:01, 153.82it/s]Loading weights: 100%|##########| 392/392 [00:00<00:00, 569.88it/s]
+[transformers] [1mCLIPVisionModelWithProjection LOAD REPORT[0m from: openai/clip-vit-large-patch14
+Key                                                          | Status     |  | 
+-------------------------------------------------------------+------------+--+-
+text_model.encoder.layers.{0...11}.self_attn.v_proj.weight   | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc2.bias              | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm1.weight        | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc2.weight            | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm1.bias          | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.out_proj.bias   | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc1.weight            | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.q_proj.weight   | UNEXPECTED |  | 
+text_projection.weight                                       | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm2.weight        | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.mlp.fc1.bias              | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.out_proj.weight | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.k_proj.bias     | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.layer_norm2.bias          | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.v_proj.bias     | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.q_proj.bias     | UNEXPECTED |  | 
+text_model.encoder.layers.{0...11}.self_attn.k_proj.weight   | UNEXPECTED |  | 
+text_model.embeddings.token_embedding.weight                 | UNEXPECTED |  | 
+text_model.final_layer_norm.bias                             | UNEXPECTED |  | 
+logit_scale                                                  | UNEXPECTED |  | 
+text_model.embeddings.position_embedding.weight              | UNEXPECTED |  | 
+text_model.final_layer_norm.weight                           | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+2026-12-04 21:16:04,518 WARNING official: 20/200 images (29 s)
+2026-12-04 21:16:34,103 WARNING official: 40/200 images (59 s)
+2026-12-04 21:17:03,838 WARNING official: 60/200 images (89 s)
+2026-12-04 21:17:33,217 WARNING official: 80/200 images (118 s)
+2026-12-04 21:18:02,587 WARNING official: 100/200 images (147 s)
+2026-12-04 21:18:32,525 WARNING official: 120/200 images (177 s)
+2026-12-04 21:19:02,220 WARNING official: 140/200 images (207 s)
+2026-12-04 21:19:35,635 WARNING official: 160/200 images (240 s)
+2026-12-04 21:20:08,229 WARNING official: 180/200 images (273 s)
+2026-12-04 21:20:39,097 WARNING official: 200/200 images (304 s)
+# Internet test set evaluation
+
+100 real / 100 AI-generated images · run 2026-12-04 on cpu · 639 s
+
+| Model | Mode | Accuracy | Balanced acc. | ROC-AUC | AP | Precision | Recall | F1 | FPR |
+|---|---|---|---|---|---|---|---|---|---|
+| v3 fine-tuned | multi_crop | 88.5% | 88.5% | 0.972 | 0.976 | 97.5% | 79.0% | 87.3% | 2.0% |
+| v3 fine-tuned | single_crop | 88.5% | 88.5% | 0.972 | 0.976 | 97.5% | 79.0% | 87.3% | 2.0% |
+| Official UnivFD | multi_crop | 62.5% | 62.5% | 0.793 | 0.813 | 96.3% | 26.0% | 40.9% | 1.0% |
+| Official UnivFD | single_crop | 62.5% | 62.5% | 0.793 | 0.813 | 96.3% | 26.0% | 40.9% | 1.0% |
+
+## 95% bootstrap intervals
+
+| Model | Mode | Accuracy | ROC-AUC | Recall | FPR |
+|---|---|---|---|---|---|
+| v3 fine-tuned | multi_crop | 84.0%–92.5% | 0.950–0.988 | 71.0%–87.0% | 0.0%–5.0% |
+| v3 fine-tuned | single_crop | 84.0%–92.5% | 0.950–0.988 | 71.0%–87.0% | 0.0%–5.0% |
+| Official UnivFD | multi_crop | 58.0%–67.0% | 0.730–0.850 | 18.0%–35.0% | 0.0%–3.0% |
+| Official UnivFD | single_crop | 58.0%–67.0% | 0.730–0.850 | 18.0%–35.0% | 0.0%–3.0% |
+
+## Confusion matrices
+
+| Model | Mode | TN | FP | FN | TP | Threshold |
+|---|---|---|---|---|---|---|
+| v3 fine-tuned | multi_crop | 98 | 2 | 21 | 79 | 0.4829 |
+| v3 fine-tuned | single_crop | 98 | 2 | 21 | 79 | 0.4829 |
+| Official UnivFD | multi_crop | 99 | 1 | 74 | 26 | 0.5000 |
+| Official UnivFD | single_crop | 99 | 1 | 74 | 26 | 0.5000 |
+
+## Per generator (recall / ROC-AUC against all real photos)
+
+| Generator | n | v3 fine-tuned multi_crop | v3 fine-tuned single_crop | Official UnivFD multi_crop | Official UnivFD single_crop |
+|---|---|---|---|---|---|
+| big_gan | 20 | 100.0% / 0.999 | 100.0% / 0.999 | 55.0% / 0.916 | 55.0% / 0.916 |
+| glide | 20 | 45.0% / 0.946 | 45.0% / 0.946 | 20.0% / 0.817 | 20.0% / 0.817 |
+| stable_diffusion | 20 | 65.0% / 0.924 | 65.0% / 0.924 | 15.0% / 0.565 | 15.0% / 0.565 |
+| stylegan2 | 20 | 90.0% / 0.994 | 90.0% / 0.994 | 5.0% / 0.756 | 5.0% / 0.756 |
+| vq_diffusion | 20 | 95.0% / 0.998 | 95.0% / 0.998 | 35.0% / 0.910 | 35.0% / 0.910 |
+| real (Unsplash) | 100 | 98.0% kept as real | 98.0% kept as real | 99.0% kept as real | 99.0% kept as real |
+
+## Calibration and confidence
+
+| Model | Mode | NLL | Brier | ECE | High conf. (n, acc.) | Medium | Low |
+|---|---|---|---|---|---|---|---|
+| v3 fine-tuned | multi_crop | 0.363 | 0.105 | 0.194 | 20, 100.0% | 106, 97.2% | 74, 73.0% |
+| v3 fine-tuned | single_crop | 0.363 | 0.105 | 0.194 | 20, 100.0% | 106, 97.2% | 74, 73.0% |
+| Official UnivFD | multi_crop | 1.664 | 0.336 | 0.357 | 165, 64.8% | 18, 44.4% | 17, 58.8% |
+| Official UnivFD | single_crop | 1.664 | 0.336 | 0.357 | 165, 64.8% | 18, 44.4% | 17, 58.8% |
+
+## Threshold diagnostics (fitted on this test set: optimistic, not for deployment)
+
+| Model | Mode | Best threshold | Balanced acc. there | Recall at 5% FPR |
+|---|---|---|---|---|
+| v3 fine-tuned | multi_crop | 0.406 | 92.5% | 87.0% |
+| v3 fine-tuned | single_crop | 0.406 | 92.5% | 87.0% |
+| Official UnivFD | multi_crop | 0.028 | 73.5% | 40.0% |
+| Official UnivFD | single_crop | 0.028 | 73.5% | 40.0% |
+

@@ -2,6 +2,20 @@
 
 All v3 work is on the `univfd-finetuning` branch.
 
+## v3.6: Final evaluation on internet images; v3 declared final (4 Dec 2026)
+
+Model weights did not change.
+
+| Change | Why |
+|---|---|
+| `scripts/download_internet_testset.py`, preset `artifact-style` (default): downloads 100 real images (COCO, ImageNet, FFHQ, CelebA-HQ, AFHQ, LSUN) and 100 AI images (SD 1.5, StyleGAN2, BigGAN, GLIDE, VQ-Diffusion) from public Hugging Face datasets, prepares them as 200×200 JPEG like ArtiFact, and rejects any near-duplicate (dHash, Hamming ≤ 3) of the 166,301 images in the v3 data manifest. The manifest records URLs, dataset rows, hashes and the distance to the nearest ArtiFact image | The final test must use images of the kind the model was trained for, and none it has seen |
+| Preset `modern`: FLUX, DALL·E 3, Midjourney and SD3 images and full-size Unsplash photos | Kept as a supplementary check of behaviour outside the training domain |
+| `evaluation/evaluate_folder.py`: scores any labelled folder through the same `Predictor` as the command-line tool, in multi-crop and single-crop modes, for several models. Overall, per-generator, seen-vs-unseen, calibration and confidence metrics with 95% bootstrap intervals, plus figures. `--from-predictions` re-draws the report without scoring again. Needs no pandas | 200 images give wide error bars, so intervals are reported. Scoring through `Predictor` tests exactly what users run |
+| `tests/test_evaluate_folder.py` (2 tests) | Covers the new metrics and report |
+| Final run [`runs/2026-12-04_artifact-style-test/`](runs/2026-12-04_artifact-style-test/): accuracy 88.5%, ROC-AUC 0.972, recall 79%, FPR 2% (official UnivFD: 62.5% / 0.793) | Confirms the ArtiFact test result (0.949) on new images |
+| Supplementary run [`runs/2026-12-04_modern-generators-test/`](runs/2026-12-04_modern-generators-test/): accuracy 63.5%, ROC-AUC 0.654 | Documents the limit of the training domain |
+| Documentation marks v3 as the **final version**: README, RESULTS, MODEL_CARD, RETROSPECTIVE, versions overview | Development of v3 is closed; the remaining problems are recorded as future work |
+
 ## Repository restructure (4 Dec 2026)
 
 Model behaviour did not change.

@@ -34,3 +34,7 @@ kaggle.json
 
 # Google Drive copy of training outputs (holds kaggle.json, feature cache, checkpoints)
 /ForensicFusion/
+
+# Downloaded internet test images: re-create with scripts/download_internet_testset.py
+# (manifest.csv records every URL and SHA-256)
+/versions/*/runs/*/images/
