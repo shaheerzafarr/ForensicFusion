@@ -27,8 +27,9 @@ addition is the ability to unfreeze the last N transformer blocks.
 
 `model.pt` is **not** a UnivFD checkpoint. It is a mid-training snapshot
 (`epoch 2`, `global_step 32600`, internal val AUC 0.979) of the earlier
-ForensicFusion hybrid: DINOv2-small + ConvNeXt V2-Tiny + high-pass CNN +
-FFT CNN, fused by a small transformer, with a 33-way generator head. It cannot
+ForensicFusion hybrid ([v1](../versions/v1-multi-expert-fusion/)):
+DINOv2-small + ConvNeXt V2-Tiny + high-pass CNN + FFT CNN, fused by a small
+transformer, with a 33-way generator head. It cannot
 initialise UnivFD. It is kept as an **external baseline**:
 `models/legacy_fusion.py` rebuilds that architecture exactly (strict load; also
 translates DINOv2 parameter names renamed in transformers 5) so the evaluation
