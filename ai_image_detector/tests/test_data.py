@@ -180,3 +180,21 @@ def test_artifact_export_roundtrip(tmp_path):
     export_main(["--root", str(root), "--out", str(small), "--per-source", "5", "--workers", "4",
                  "--max-gb", str(quarter / 1e9)])
     assert sum(n.endswith(".jpg") for n in zipfile.ZipFile(small).namelist()) < 10
+
+
+def test_multi_crop_views_cover_large_images_only():
+    from ai_image_detector.utils.preprocessing import multi_crop_views
+
+    small = Image.new("RGB", (300, 260))
+    assert [name for name, _ in multi_crop_views(small, 224)] == ["center"]
+
+    large = Image.new("RGB", (941, 1672))
+    views = multi_crop_views(large, 224, grid=3)
+    names = [name for name, _ in views]
+    assert names[0] == "whole" and min(views[0][1].size) == 224
+    tiles = views[1:]
+    assert len(tiles) == 9 and all(v.size == (224, 224) for _, v in tiles)
+    assert "tile_0_0" in names and "tile_717_1448" in names          # corners are covered
+
+    wide = Image.new("RGB", (500, 340))                              # 2 x 2 grid is enough
+    assert len(multi_crop_views(wide, 224, grid=3)) == 1 + 3 * 2

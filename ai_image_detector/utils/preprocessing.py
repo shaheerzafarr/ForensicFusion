@@ -126,6 +126,35 @@ def build_clip_transform(cfg: dict[str, Any], training: bool) -> Callable[[Image
     return transforms.Compose(steps)
 
 
+def multi_crop_views(image: Image.Image, crop: int, grid: int = 3,
+                     min_side_factor: float = 1.5) -> list[tuple[str, Image.Image]]:
+    """Views of a large image for multi-crop inference.
+
+    The eval transform looks at one ``crop`` x ``crop`` centre square, which for
+    a 1000+ px image is a few percent of the picture, and the answer then
+    depends on what happens to be in the middle. For such images this returns:
+
+    * ``"whole"``: the image shrunk so its shorter side is ``crop`` (closest to
+      the ~200 px images the detector was trained on), and
+    * ``"tile_x_y"``: up to ``grid`` x ``grid`` native-resolution crops spread
+      evenly over the image (fine detail where generator traces live).
+
+    Images whose shorter side is below ``min_side_factor * crop`` get the usual
+    single centre view, so small images behave exactly as during calibration.
+    """
+    width, height = image.size
+    if min(width, height) < min_side_factor * crop:
+        return [("center", image)]
+    views = [("whole", resize_shorter_side(image, crop))]
+    nx, ny = min(grid, -(-width // crop)), min(grid, -(-height // crop))
+    xs = np.linspace(0, width - crop, nx).round().astype(int)
+    ys = np.linspace(0, height - crop, ny).round().astype(int)
+    for y in ys:
+        for x in xs:
+            views.append((f"tile_{x}_{y}", image.crop((int(x), int(y), int(x) + crop, int(y) + crop))))
+    return views
+
+
 # ---------------------------------------------------------------------------
 # Robustness perturbations for evaluation
 # ---------------------------------------------------------------------------

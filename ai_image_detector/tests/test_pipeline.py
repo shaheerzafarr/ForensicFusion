@@ -89,6 +89,18 @@ def test_full_pipeline(tmp_path, tiny_clip, head_file, capsys):
     assert abs(output["ai_probability"] + output["real_probability"] - 1) < 1e-3
     assert output["confidence"] in {"high", "medium", "low"}
     assert output["model_version"] == summary["model_version"]
+    assert output["views"] == {"mode": "single_crop", "count": 1}       # small image: calibrated single view
+
+    big = tmp_path / "big.png"
+    make_image(big, "fake", 123, size=(700, 500))
+    capsys.readouterr()
+    predict.main([str(big), "--config", str(config), "--checkpoint", str(final), "--device", "cpu"])
+    multi = json.loads(capsys.readouterr().out)
+    assert multi["views"]["mode"] == "multi_crop" and multi["views"]["count"] == 1 + 3 * 3
+    assert 0 <= multi["ai_probability"] <= 1
+    capsys.readouterr()
+    predict.main([str(big), "--config", str(config), "--checkpoint", str(final), "--device", "cpu", "--single-crop"])
+    assert json.loads(capsys.readouterr().out)["views"]["count"] == 1
 
 
 def test_time_budget_stops_training_but_still_saves_a_model(tmp_path, tiny_clip, head_file):

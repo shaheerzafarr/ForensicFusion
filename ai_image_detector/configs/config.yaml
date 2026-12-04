@@ -203,3 +203,11 @@ inference:
   confidence_bands:                 # distance of calibrated probability from 0 or 1
     high: 0.90
     medium: 0.70
+  # Large images (shorter side >= 1.5 x crop_size) are scored on several views instead of
+  # one centre square: the whole image shrunk to crop_size plus up to grid x grid
+  # native-resolution tiles; the final logit is 0.5 * whole + 0.5 * mean(tiles).
+  # Smaller images get the single centre view the model was calibrated with.
+  # Disable per call with --single-crop.
+  multi_crop:
+    enabled: true
+    grid: 3

@@ -204,6 +204,7 @@ python -m ai_image_detector.inference.predict photo.jpg \
   "threshold": 0.4123,
   "calibrated": true,
   "model_version": "univfd-stage2-20261202-1a2b3c4d",
+  "views": {"mode": "single_crop", "count": 1},
   "note": "Statistical estimate from a detector calibrated on its validation data. Not proof of origin; ..."
 }
 ```
@@ -212,6 +213,19 @@ python -m ai_image_detector.inference.predict photo.jpg \
   on validation data, so it is an estimate under that distribution, **not proof**.
 - **`confidence`** is `high` when the predicted class has probability ≥ 0.90,
   and `medium` at ≥ 0.70. It is always `low` within 0.05 of the threshold.
+- **Large images use multi-crop views.** One centre 224×224 square is only a
+  few percent of a 1000+ px image. When the shorter side is at least 336 px,
+  the image is scored on several views:
+  - the whole image shrunk to 224 px;
+  - up to 3×3 native-resolution tiles.
+
+  The final logit is `0.5 × whole + 0.5 × mean(tiles)`. `views` reports each
+  part, and when they point different ways (`views_agree: false`),
+  `confidence` is forced to `low`. Treat that result as inconclusive.
+
+  The calibration was fitted on single views of ~200 px images, so on large
+  images the probability is a rougher estimate. Use `--single-crop` for the
+  old behaviour (`inference.multi_crop` in the config).
 - **Without `--checkpoint`**, the official UnivFD weights are used, uncalibrated, with threshold 0.5.
 
 ## 8. Hybrid pixel-forensic branch (experimental)
