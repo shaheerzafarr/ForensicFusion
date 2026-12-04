@@ -1,6 +1,6 @@
 """Entry point: ``python -m ai_image_detector.train --config ai_image_detector/configs/config.yaml``.
 
-Also runnable as ``python ai_image_detector/train.py ...`` from the repository root.
+Also runnable as ``python ai_image_detector/train.py ...``. Run both from ``versions/v3-univfd-finetune/code``.
 """
 
 from __future__ import annotations

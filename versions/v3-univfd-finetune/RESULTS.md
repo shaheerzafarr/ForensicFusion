@@ -1,7 +1,7 @@
 # v3 results
 
 Model `univfd-stage2-20261203-fa94fc89`. Source:
-`evaluation/test/report.md` from the Colab run of 3 Dec 2026.
+[`runs/2026-12-03_colab-t4/evaluation/report.md`](runs/2026-12-03_colab-t4/evaluation/report.md), from the Colab run of 3 Dec 2026.
 
 ## Test set
 

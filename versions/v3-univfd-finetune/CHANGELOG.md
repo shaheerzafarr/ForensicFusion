@@ -2,6 +2,16 @@
 
 All v3 work is on the `univfd-finetuning` branch.
 
+## Repository restructure (4 Dec 2026)
+
+Model behaviour did not change.
+
+| Change | Why |
+|---|---|
+| The package moved from the repository root (`ai_image_detector/`) to `versions/v3-univfd-finetune/code/ai_image_detector/`. Every command now runs from `versions/v3-univfd-finetune/code` | Each version is self-contained: code, models, runs and docs together |
+| The notebooks `cd` into the new code folder after cloning; the Colab badge URL was updated | Saved copies of the **old** notebooks no longer work. Open them again from the new path |
+| The released model is in `models/` with a model card; the training run's records are in `runs/2026-12-03_colab-t4/`; the v1 `model.pt` is in `versions/v1-multi-expert-fusion/models/` | A model, the run that produced it, and its results are kept side by side |
+
 ## v3.5: Local inference fixes and multi-crop prediction (4 Dec 2026)
 
 | Commit | Change | Why |

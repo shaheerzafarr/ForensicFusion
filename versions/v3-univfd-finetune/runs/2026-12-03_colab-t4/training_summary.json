@@ -1,0 +1,75 @@
+{
+  "model_version": "univfd-stage2-20261203-fa94fc89",
+  "final_checkpoint": "/content/drive/MyDrive/ForensicFusion/univfd/checkpoints/univfd_finetuned.pt",
+  "selected_stage": "stage2",
+  "stage_scores": {
+    "stage1": 0.8480775170198281,
+    "stage2": 0.9157476176470357
+  },
+  "selection_metric": "roc_auc",
+  "official_validation": {
+    "n": 23789,
+    "n_real": 3958,
+    "n_ai": 19831,
+    "threshold": 0.5,
+    "accuracy": 0.3343141788221447,
+    "balanced_accuracy": 0.5966816007593625,
+    "precision": 0.9901840490797545,
+    "recall": 0.20346931571781554,
+    "f1": 0.33757215761733456,
+    "false_positive_rate": 0.01010611419909045,
+    "false_negative_rate": 0.7965306842821844,
+    "roc_auc": 0.7602863639390036,
+    "average_precision": 0.9413496665546088,
+    "confusion_matrix": {
+      "tn": 3918,
+      "fp": 40,
+      "fn": 15796,
+      "tp": 4035
+    },
+    "unseen_roc_auc": 0.7381741979083282,
+    "unseen_average_precision": 0.9105920306481703,
+    "selection_score": 0.7602863639390036
+  },
+  "final_validation": {
+    "n": 23789,
+    "n_real": 3958,
+    "n_ai": 19831,
+    "threshold": 0.5,
+    "accuracy": 0.7622010172768927,
+    "balanced_accuracy": 0.8410905208639075,
+    "precision": 0.9888934878587197,
+    "recall": 0.7228581513791539,
+    "f1": 0.8352026101902293,
+    "false_positive_rate": 0.04067710965133906,
+    "false_negative_rate": 0.2771418486208462,
+    "roc_auc": 0.9157476176470357,
+    "average_precision": 0.98296063553934,
+    "confusion_matrix": {
+      "tn": 3797,
+      "fp": 161,
+      "fn": 5496,
+      "tp": 14335
+    },
+    "unseen_roc_auc": 0.8900455800099831,
+    "unseen_average_precision": 0.970090066730835,
+    "selection_score": 0.9157476176470357
+  },
+  "calibration": {
+    "temperature": 4.842095355842821,
+    "threshold": 0.48285114765167236,
+    "threshold_rule": "target_fpr",
+    "target_fpr": 0.05,
+    "fitted_on_samples": 23789,
+    "before": {
+      "nll": 1.0738226509224396,
+      "brier": 0.20292544587611527,
+      "ece": 0.22671858212123044
+    },
+    "after": {
+      "nll": 0.4999238081110974,
+      "brier": 0.16477545324077594,
+      "ece": 0.25654277183328295
+    }
+  }
+}

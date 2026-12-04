@@ -1,0 +1,275 @@
+{
+  "cleaning": {
+    "collected": 166550,
+    "after_cap": 166550,
+    "unreadable_or_too_small": 0,
+    "near_pairs": 13546,
+    "skipped_buckets": 1,
+    "duplicate_groups_with_multiple_images": 741,
+    "groups_with_both_labels": 277,
+    "dropped_cross_split_duplicates": 241,
+    "removed_exact_duplicates_within_split": 8
+  },
+  "generators": {
+    "validation_seen_generators": [
+      "big_gan",
+      "cycle_gan",
+      "ddpm",
+      "face_synthetics",
+      "gau_gan",
+      "lama",
+      "pro_gan",
+      "stable_diffusion",
+      "star_gan",
+      "stylegan2",
+      "taming_transformer"
+    ],
+    "validation_unseen_generators": [
+      "diffusion_gan",
+      "generative_inpainting",
+      "stylegan1"
+    ],
+    "test_seen_generators": [
+      "big_gan",
+      "cycle_gan",
+      "ddpm",
+      "face_synthetics",
+      "gau_gan",
+      "lama",
+      "pro_gan",
+      "stable_diffusion",
+      "star_gan",
+      "stylegan2",
+      "taming_transformer"
+    ],
+    "test_unseen_generators": [
+      "cips",
+      "denoising_diffusion_gan",
+      "gansformer",
+      "glide",
+      "latent_diffusion",
+      "mat",
+      "palette",
+      "projected_gan",
+      "sfhq",
+      "stylegan3",
+      "vq_diffusion"
+    ]
+  },
+  "statistics": {
+    "total": 166301,
+    "splits": {
+      "train": {
+        "n": 71641,
+        "real": 31510,
+        "ai_generated": 40131,
+        "ai_share": 0.5601680601889979,
+        "by_source": {
+          "real/afhq": 4000,
+          "real/celebahq": 3749,
+          "real/coco": 3984,
+          "real/cycle_gan": 3928,
+          "real/ffhq": 3912,
+          "real/imagenet": 3976,
+          "real/lsun": 3993,
+          "real/pro_gan": 3968,
+          "ai_generated/big_gan": 3928,
+          "ai_generated/cycle_gan": 3956,
+          "ai_generated/ddpm": 712,
+          "ai_generated/face_synthetics": 3983,
+          "ai_generated/gau_gan": 3985,
+          "ai_generated/lama": 3875,
+          "ai_generated/pro_gan": 3975,
+          "ai_generated/stable_diffusion": 3977,
+          "ai_generated/star_gan": 3833,
+          "ai_generated/stylegan2": 3965,
+          "ai_generated/taming_transformer": 3942
+        },
+        "short_side": {
+          "min": 200.0,
+          "p05": 200.0,
+          "median": 200.0,
+          "p95": 200.0,
+          "max": 200.0
+        },
+        "formats": {
+          "JPEG": 71641
+        },
+        "format_by_class": {
+          "real": {
+            "JPEG": 31510
+          },
+          "ai_generated": {
+            "JPEG": 40131
+          }
+        },
+        "median_short_side_by_class": {
+          "real": 200.0,
+          "ai_generated": 200.0
+        }
+      },
+      "validation": {
+        "n": 23789,
+        "real": 3958,
+        "ai_generated": 19831,
+        "ai_share": 0.833620580940771,
+        "by_source": {
+          "real/afhq": 500,
+          "real/celebahq": 478,
+          "real/coco": 499,
+          "real/cycle_gan": 492,
+          "real/ffhq": 493,
+          "real/imagenet": 500,
+          "real/lsun": 499,
+          "real/pro_gan": 497,
+          "ai_generated/big_gan": 492,
+          "ai_generated/cycle_gan": 495,
+          "ai_generated/ddpm": 89,
+          "ai_generated/diffusion_gan": 4960,
+          "ai_generated/face_synthetics": 498,
+          "ai_generated/gau_gan": 498,
+          "ai_generated/generative_inpainting": 4974,
+          "ai_generated/lama": 490,
+          "ai_generated/pro_gan": 497,
+          "ai_generated/stable_diffusion": 498,
+          "ai_generated/star_gan": 489,
+          "ai_generated/stylegan1": 4856,
+          "ai_generated/stylegan2": 501,
+          "ai_generated/taming_transformer": 494
+        },
+        "short_side": {
+          "min": 200.0,
+          "p05": 200.0,
+          "median": 200.0,
+          "p95": 200.0,
+          "max": 200.0
+        },
+        "formats": {
+          "JPEG": 23789
+        },
+        "format_by_class": {
+          "real": {
+            "JPEG": 3958
+          },
+          "ai_generated": {
+            "JPEG": 19831
+          }
+        },
+        "median_short_side_by_class": {
+          "real": 200.0,
+          "ai_generated": 200.0
+        }
+      },
+      "test": {
+        "n": 70871,
+        "real": 10170,
+        "ai_generated": 60701,
+        "ai_share": 0.8564998377333465,
+        "by_source": {
+          "real/afhq": 500,
+          "real/celebahq": 764,
+          "real/coco": 517,
+          "real/cycle_gan": 577,
+          "real/ffhq": 594,
+          "real/imagenet": 524,
+          "real/landscape": 4318,
+          "real/lsun": 506,
+          "real/metfaces": 1336,
+          "real/pro_gan": 534,
+          "ai_generated/big_gan": 580,
+          "ai_generated/cips": 5000,
+          "ai_generated/cycle_gan": 543,
+          "ai_generated/ddpm": 95,
+          "ai_generated/denoising_diffusion_gan": 5000,
+          "ai_generated/face_synthetics": 517,
+          "ai_generated/gansformer": 5000,
+          "ai_generated/gau_gan": 516,
+          "ai_generated/glide": 5000,
+          "ai_generated/lama": 634,
+          "ai_generated/latent_diffusion": 5000,
+          "ai_generated/mat": 5000,
+          "ai_generated/palette": 5000,
+          "ai_generated/pro_gan": 527,
+          "ai_generated/projected_gan": 5000,
+          "ai_generated/sfhq": 5000,
+          "ai_generated/stable_diffusion": 517,
+          "ai_generated/star_gan": 675,
+          "ai_generated/stylegan2": 534,
+          "ai_generated/stylegan3": 5000,
+          "ai_generated/taming_transformer": 563,
+          "ai_generated/vq_diffusion": 5000
+        },
+        "short_side": {
+          "min": 200.0,
+          "p05": 200.0,
+          "median": 200.0,
+          "p95": 200.0,
+          "max": 200.0
+        },
+        "formats": {
+          "JPEG": 70871
+        },
+        "format_by_class": {
+          "real": {
+            "JPEG": 10170
+          },
+          "ai_generated": {
+            "JPEG": 60701
+          }
+        },
+        "median_short_side_by_class": {
+          "real": 200.0,
+          "ai_generated": 200.0
+        }
+      }
+    },
+    "generators": {
+      "validation_seen_generators": [
+        "big_gan",
+        "cycle_gan",
+        "ddpm",
+        "face_synthetics",
+        "gau_gan",
+        "lama",
+        "pro_gan",
+        "stable_diffusion",
+        "star_gan",
+        "stylegan2",
+        "taming_transformer"
+      ],
+      "validation_unseen_generators": [
+        "diffusion_gan",
+        "generative_inpainting",
+        "stylegan1"
+      ],
+      "test_seen_generators": [
+        "big_gan",
+        "cycle_gan",
+        "ddpm",
+        "face_synthetics",
+        "gau_gan",
+        "lama",
+        "pro_gan",
+        "stable_diffusion",
+        "star_gan",
+        "stylegan2",
+        "taming_transformer"
+      ],
+      "test_unseen_generators": [
+        "cips",
+        "denoising_diffusion_gan",
+        "gansformer",
+        "glide",
+        "latent_diffusion",
+        "mat",
+        "palette",
+        "projected_gan",
+        "sfhq",
+        "stylegan3",
+        "vq_diffusion"
+      ]
+    },
+    "identical_files_across_splits": 0,
+    "identical_files_within_splits": 0
+  }
+}

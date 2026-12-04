@@ -6,7 +6,7 @@
 | **Authors** | shaheerzafarr, sarimzafarr |
 | **Status** | Archived. Superseded by [v2](../v2-convnext-residual/) |
 | **Code** | [`code/`](code/), the repository as it was at commit `350643e` |
-| **Trained weights** | `model.pt` at the repository root (not in Git) |
+| **Trained weights** | [`models/model.pt`](models/MODEL_CARD.md) (local only, not in Git) |
 | **Best recorded score** | Validation ROC-AUC **0.979**, from a split where every generator was also in training. See the [retrospective](RETROSPECTIVE.md). |
 
 ## Idea
@@ -80,12 +80,27 @@ The trained `model.pt` can still be evaluated against v3 on the same test set
 using v3's loader, which rebuilds this architecture:
 
 ```bash
+cd versions/v3-univfd-finetune/code
 python -m ai_image_detector.evaluation.evaluate --fit-on-validation \
-    --models official finetuned=<v3 checkpoint> legacy=model.pt
+    --models official finetuned=../models/univfd_finetuned.pt \
+             legacy=../../v1-multi-expert-fusion/models/model.pt
 ```
 
 `model.pt` was trained on all 33 ArtiFact sources, so its score on ArtiFact
 data is optimistic: it may have seen the test images during training.
+
+## Folder contents
+
+```
+v1-multi-expert-fusion/
+├── README.md            this page
+├── CHANGELOG.md         v1.0 → v1.3, commit by commit
+├── RETROSPECTIVE.md     problems found, why the project moved to v2
+├── code/                the repository as it was at commit 350643e
+└── models/
+    ├── MODEL_CARD.md    checksum, training state, how to read the 0.979
+    └── model.pt         the trained v1 model (local only, not in Git)
+```
 
 ## Documents
 

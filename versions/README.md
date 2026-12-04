@@ -8,7 +8,7 @@ wrong and why the project moved on.
 |---|---|---|---|---|
 | [v1](v1-multi-expert-fusion/) | **Multi-expert fusion** | 16 Aug – 14 Sep 2026 | DINOv2 + ConvNeXt V2 + high-pass CNN + FFT CNN, fused by a transformer | Archived |
 | [v2](v2-convnext-residual/) | **ConvNeXt + residual filters** | 17 Sep 2026 | ConvNeXt-Tiny + fixed high-pass residual bank | Archived |
-| [v3](v3-univfd-finetune/) | **UnivFD fine-tuning** | 2 Dec 2026 – present | CLIP ViT-L/14 + linear head (UnivFD), last 2 blocks fine-tuned | **Current**, code in [`ai_image_detector/`](../ai_image_detector/) |
+| [v3](v3-univfd-finetune/) | **UnivFD fine-tuning** | 2 Dec 2026 – present | CLIP ViT-L/14 + linear head (UnivFD), last 2 blocks fine-tuned | **Current** |
 
 ## How the project evolved
 
@@ -44,26 +44,49 @@ which is detecting images from generators the model never trained on.
 
 ## Folder layout
 
+Every version folder follows the same layout:
+
+| Item | Contents |
+|---|---|
+| `README.md` | Overview: idea, architecture, data, training, how to run |
+| `CHANGELOG.md` | Every change, grouped into sub-versions, with commit hashes and reasons |
+| `RETROSPECTIVE.md` | What worked, the problems found, and why the project moved on |
+| `code/` | The version's complete source code |
+| `models/` | Trained weights (local only, not in Git) and a `MODEL_CARD.md` |
+| `runs/` | Records of the training runs: logs, data split, evaluation (v3) |
+| `RESULTS.md` | Full evaluation tables (v3) |
+
 ```
 versions/
-├── README.md                       this page
-├── DECISIONS.md                    decision log across versions
+├── README.md                          this page
+├── DECISIONS.md                       decision log across versions
 ├── v1-multi-expert-fusion/
-│   ├── README.md                   architecture, data, training, how to run
-│   ├── CHANGELOG.md                v1.0 → v1.3, commit by commit
-│   ├── RETROSPECTIVE.md            problems found, why we moved to v2
-│   └── code/                       snapshot of the repository at commit 350643e
+│   ├── README.md · CHANGELOG.md · RETROSPECTIVE.md
+│   ├── code/                          snapshot of the repository at commit 350643e
+│   └── models/                        model.pt (223 MB, local) + MODEL_CARD.md
 ├── v2-convnext-residual/
-│   ├── README.md
-│   ├── CHANGELOG.md
-│   ├── RETROSPECTIVE.md            problems found, why we moved to v3
-│   └── code/                       the v2 package (moved here from the repository root)
-└── v3-univfd-finetune/
-    ├── README.md                   overview; the code is ai_image_detector/
-    ├── CHANGELOG.md                v3.0 → v3.5
-    ├── RESULTS.md                  full evaluation on held-out generators
-    └── RETROSPECTIVE.md            known limitations and the roadmap
+│   ├── README.md · CHANGELOG.md · RETROSPECTIVE.md
+│   └── code/                          the v2 package (moved here with git mv)
+└── v3-univfd-finetune/                ← current version
+    ├── README.md · CHANGELOG.md · RESULTS.md · RETROSPECTIVE.md
+    ├── code/ai_image_detector/        the package; run every command from code/
+    ├── models/                        univfd_finetuned.pt (99 MB, local) + MODEL_CARD.md
+    ├── runs/2026-12-03_colab-t4/      logs, frozen data split, evaluation report
+    └── examples/                      images tried by hand, with recorded results
 ```
+
+v2 has no `models/` folder: no trained v2 weights were kept.
+
+**Model weights are not in Git.**
+
+- The v1 model (234 MB) is over GitHub's 100 MiB file limit.
+- The v3 model (104 MB) is just under it, but in Git history every clone would
+  download it, including each Colab and Kaggle session that clones this
+  repository. Weights belong in a release or model store, not in the source
+  tree.
+
+Each model card records the file's SHA-256, so any copy can be checked. The v3 master copy is on Google Drive
+(`MyDrive/ForensicFusion/univfd/checkpoints/`).
 
 Archived code is kept exactly as it was committed. It is a record, not
 maintained software. Paths inside it (for example `/kaggle/working/...` or

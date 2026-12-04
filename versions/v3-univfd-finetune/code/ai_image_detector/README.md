@@ -23,11 +23,11 @@ patching it, this project uses the maintained Hugging Face port of the
 *identical* OpenAI checkpoint. **The architecture is unchanged.** The only
 addition is the ability to unfreeze the last N transformer blocks.
 
-### About `model.pt` in the repository root
+### About the v1 `model.pt` (`versions/v1-multi-expert-fusion/models/`)
 
 `model.pt` is **not** a UnivFD checkpoint. It is a mid-training snapshot
 (`epoch 2`, `global_step 32600`, internal val AUC 0.979) of the earlier
-ForensicFusion hybrid ([v1](../versions/v1-multi-expert-fusion/)):
+ForensicFusion hybrid ([v1](../../../v1-multi-expert-fusion/)):
 DINOv2-small + ConvNeXt V2-Tiny + high-pass CNN + FFT CNN, fused by a small
 transformer, with a 33-way generator head. It cannot
 initialise UnivFD. It is kept as an **external baseline**:
@@ -60,15 +60,19 @@ ai_image_detector/
 ├── scripts/
 │   ├── download_weights.py      official head (sha-checked) + CLIP pre-fetch
 │   ├── prepare_dataset.py       collect → verify → dedup → leakage-safe split → manifest
-│   └── dataset_stats.py         statistics + leakage checks
+│   ├── dataset_stats.py         statistics + leakage checks
+│   ├── extract_artifact_subset.py  per-source subset of an ArtiFact zip/folder onto local disk
+│   └── export_artifact_subset.py   pack an ArtiFact subset into one zip (run on Kaggle)
 ├── utils/                       dataset_utils, preprocessing, checkpoint_utils, common
 ├── checkpoints/                 univfd_fc_weights.pth (official, 4 KB)
+├── notebooks/                   Colab and Kaggle training, Kaggle data export
 ├── tests/                       unit tests + end-to-end CPU smoke test
 ├── requirements.txt
 └── train.py                     entry point
 ```
 
-All commands run from the **repository root**.
+All commands run from the **code folder of this version**, `versions/v3-univfd-finetune/code/`
+(`cd versions/v3-univfd-finetune/code` from the repository root).
 
 ## 3. Setup
 
@@ -166,7 +170,7 @@ the forensic signal.
 
 ```bash
 python -m ai_image_detector.evaluation.evaluate \
-    --models official finetuned=outputs/univfd/checkpoints/univfd_finetuned.pt legacy=model.pt \
+    --models official finetuned=outputs/univfd/checkpoints/univfd_finetuned.pt legacy=../../v1-multi-expert-fusion/models/model.pt \
     --fit-on-validation
 ```
 
@@ -192,8 +196,11 @@ only on seen generators means memorisation, not generalisation.
 
 ```bash
 python -m ai_image_detector.inference.predict photo.jpg \
-    --checkpoint outputs/univfd/checkpoints/univfd_finetuned.pt [--threshold 0.6]
+    --checkpoint ../models/univfd_finetuned.pt [--threshold 0.6] [--single-crop]
 ```
+
+`../models/univfd_finetuned.pt` is the released v3 model. A model you train
+yourself is written to `<output_dir>/checkpoints/univfd_finetuned.pt`.
 
 ```json
 {
@@ -261,7 +268,7 @@ The same steps by hand:
 
 ```bash
 # Kaggle: add the "awsaf49/artifact-dataset" input, enable GPU (T4/P100), internet ON
-!git clone <this repo> && cd ForensicFusion
+!git clone <this repo> && cd ForensicFusion/versions/v3-univfd-finetune/code
 !pip install -q -r ai_image_detector/requirements.txt
 !python -m ai_image_detector.scripts.download_weights
 !python -m ai_image_detector.scripts.prepare_dataset --set output_dir=/kaggle/working/univfd \

@@ -1,0 +1,8 @@
+2026-12-03 20:32:41,347 INFO HTTP Request: GET https://huggingface.co/api/models/openai/clip-vit-large-patch14/revision/main "HTTP/1.1 200 OK"
+2026-12-03 20:32:41,702 INFO Trainable: last 0/24 blocks, 0.0M parameters
+2026-12-03 20:32:41,707 INFO Loaded official UnivFD head from ai_image_detector/checkpoints/univfd_fc_weights.pth
+2026-12-03 20:32:46,739 INFO Evaluating official_univfd (univfd-official-fc_weights)
+2026-12-03 20:47:55,154 INFO HTTP Request: GET https://huggingface.co/api/models/openai/clip-vit-large-patch14/revision/main "HTTP/1.1 200 OK"
+2026-12-03 20:47:55,353 INFO Trainable: last 0/24 blocks, 0.0M parameters
+2026-12-03 20:47:56,101 INFO Evaluating finetuned (univfd-stage2-20261203-fa94fc89)
+2026-12-03 21:02:56,701 INFO Report written to /content/drive/MyDrive/ForensicFusion/univfd/evaluation/test/report.md

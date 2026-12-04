@@ -1,3 +1,4 @@
+# Python
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -6,19 +7,30 @@ venv/
 build/
 dist/
 *.egg-info/
+
+# Model weights: kept out of Git (v1's 234 MB is over GitHub's 100 MiB limit, and
+# 100 MB binaries in history would be downloaded on every clone). They live in
+# versions/<version>/models/ locally; each MODEL_CARD.md records the checksum.
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+# ...except the official 4 KB UnivFD head, which the code needs and verifies by SHA-256
+!versions/v3-univfd-finetune/code/ai_image_detector/checkpoints/univfd_fc_weights.pth
+
+# Datasets and training outputs
+dataset/
+external/
 outputs/
 /forensic_fusion/
-checkpoints/*.pt
-data/*.csv
-data/*.json
+/versions/v2-convnext-residual/code/data/
 
-# ai_image_detector
-/model.pt
-/latest*.pt
-outputs/
-ai_image_detector/checkpoints/*.pt
-external/
-dataset/
+# Local-only test images (unknown origin or licence; not for publication)
+/versions/*/examples/*
+!/versions/*/examples/README.md
 
-# Colab/Drive output copied locally (contains kaggle.json API key and large checkpoints)
+# Secrets
+kaggle.json
+
+# Google Drive copy of training outputs (holds kaggle.json, feature cache, checkpoints)
 /ForensicFusion/

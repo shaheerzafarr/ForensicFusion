@@ -7,16 +7,17 @@ has **never seen in training**.
 
 | | |
 |---|---|
-| **Current version** | **v3: UnivFD fine-tuned** (CLIP ViT-L/14), in [`ai_image_detector/`](ai_image_detector/) |
+| **Current version** | [**v3: UnivFD fine-tuned**](versions/v3-univfd-finetune/) (CLIP ViT-L/14) |
+| **Released model** | `univfd-stage2-20261203-fa94fc89` ([model card](versions/v3-univfd-finetune/models/MODEL_CARD.md)) |
 | **Result** | Test ROC-AUC **0.949**; on 11 generators unseen in training **0.946** (official UnivFD: 0.819) |
-| **Version history** | [`versions/`](versions/): three versions with code, changelogs and retrospectives |
+| **History** | [`versions/`](versions/): every version's code, models, decisions and lessons |
 
 ## Quick start
 
 ```bash
+cd versions/v3-univfd-finetune/code
 pip install -r ai_image_detector/requirements.txt
-python -m ai_image_detector.inference.predict photo.jpg \
-    --checkpoint path/to/univfd_finetuned.pt
+python -m ai_image_detector.inference.predict photo.jpg --checkpoint ../models/univfd_finetuned.pt
 ```
 
 ```json
@@ -24,9 +25,26 @@ python -m ai_image_detector.inference.predict photo.jpg \
   "threshold": 0.483, "model_version": "univfd-stage2-20261203-fa94fc89", ... }
 ```
 
-To train or evaluate, see the [`ai_image_detector` README](ai_image_detector/README.md).
-The Colab and Kaggle notebooks are in
-[`ai_image_detector/notebooks/`](ai_image_detector/notebooks/).
+Training, evaluation and the Colab and Kaggle notebooks are described in the
+[v3 README](versions/v3-univfd-finetune/README.md) and the
+[package manual](versions/v3-univfd-finetune/code/ai_image_detector/README.md).
+
+## Repository layout
+
+```
+ForensicFusion/
+├── README.md                          this page
+└── versions/
+    ├── README.md                      timeline, comparison, folder conventions
+    ├── DECISIONS.md                   decision log (D-01 … D-10)
+    ├── v1-multi-expert-fusion/        archived: code, model, changelog, retrospective
+    ├── v2-convnext-residual/          archived: code, changelog, retrospective
+    └── v3-univfd-finetune/            current
+        ├── code/ai_image_detector/    source, configs, notebooks, tests
+        ├── models/                    released model + model card
+        ├── runs/                      training run records and evaluation report
+        └── *.md                       README, changelog, results, retrospective
+```
 
 ## How the project evolved
 
@@ -36,28 +54,12 @@ The Colab and Kaggle notebooks are in
 | [v2](versions/v2-convnext-residual/) · Sep 2026 | ConvNeXt-Tiny + fixed residual filters; balanced, de-duplicated, exact splits | Clean data and code, but the design still could not measure performance on unseen generators |
 | [v3](versions/v3-univfd-finetune/) · Dec 2026 | Fine-tuned UnivFD; held-out generators, calibration, robustness tests | Generalises to unseen generators. Open issue: large and modern images |
 
-The key decisions are in [`versions/DECISIONS.md`](versions/DECISIONS.md).
-
-## Repository layout
-
-```
-ForensicFusion/
-├── ai_image_detector/          v3: current code (package, configs, notebooks, tests)
-├── versions/                   version history: v1, v2 (archived code) and v3 docs
-│   ├── README.md               timeline and comparison
-│   └── DECISIONS.md            decision log
-└── README.md                   this page
-```
-
-Model weights (`model.pt` from v1, `univfd_finetuned.pt` from v3) and
-datasets are not stored in Git.
-
 ## Data
 
 [ArtiFact](https://www.kaggle.com/datasets/awsaf49/artifact-dataset)
 (Rahman et al., 2023): 2.5M images from 33 sources, 8 real-photo collections
-and 25 generators (GANs and diffusion models). See
-[`ai_image_detector/datasets/README.md`](ai_image_detector/datasets/README.md)
+and 25 generators (GANs and diffusion models). See the
+[dataset notes](versions/v3-univfd-finetune/code/ai_image_detector/datasets/README.md)
 for the sources and licences.
 
 ## Reference
