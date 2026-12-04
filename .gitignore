@@ -19,3 +19,6 @@ outputs/
 ai_image_detector/checkpoints/*.pt
 external/
 dataset/
+
+# Colab/Drive output copied locally (contains kaggle.json API key and large checkpoints)
+/ForensicFusion/

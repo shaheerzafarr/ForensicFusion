@@ -18,6 +18,7 @@ the last N transformer blocks for staged fine-tuning.
 from __future__ import annotations
 
 import logging
+import os
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +41,10 @@ def _build_clip_vision(clip_name: str | None, clip_config: Any | None) -> nn.Mod
     if clip_config is not None:  # used by unit tests with a tiny random model
         config = clip_config if isinstance(clip_config, CLIPVisionConfig) else CLIPVisionConfig(**clip_config)
         return CLIPVisionModelWithProjection(config)
+    # transformers >= 5 enables "hub kernels" by default: layers are swapped for code downloaded at load
+    # time, and loading fails if the optional `kernels` package is missing. Keep the plain PyTorch layers
+    # so results are reproducible and work offline (respects an explicit USE_HUB_KERNELS setting).
+    os.environ.setdefault("USE_HUB_KERNELS", "NO")
     model = CLIPVisionModelWithProjection.from_pretrained(clip_name)
     if model.config.hidden_act != "quick_gelu":
         raise RuntimeError(f"{clip_name} uses {model.config.hidden_act}; OpenAI CLIP / UnivFD requires quick_gelu")
